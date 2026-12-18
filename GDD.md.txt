@@ -1,0 +1,165 @@
+# GAME DESIGN DOCUMENT
+# 30 PHÚT – NGÃ RẼ CUỘC ĐỜI
+
+## 1. TỔNG QUAN
+
+- Thể loại: 3D Interactive Story, Narrative Adventure.
+- Phong cách: Cinematic 3D.
+- Góc nhìn: Third-Person.
+- Nền tảng: PC, trình duyệt web.
+- Thời lượng mục tiêu: 30 phút/lượt.
+- Ngôn ngữ: Tiếng Việt.
+- Công nghệ: Vue 3, Vite, Three.js, JavaScript.
+
+### Tầm nhìn
+
+Trò chơi mô phỏng cuộc sống của một sinh viên năm nhất vừa rời quê lên thành phố học đại học. Người chơi đưa ra các lựa chọn trước những lời rủ rê, áp lực bạn bè và các cạm bẫy trong môi trường sống mới.
+
+Mục tiêu là giúp người chơi hiểu rằng quyết định cá nhân có thể ảnh hưởng đến học tập, tài chính, sức khỏe, các mối quan hệ và tương lai.
+
+## 2. NHÂN VẬT
+
+### Minh – Nhân vật chính
+- Sinh viên năm nhất, 18 tuổi.
+- Vừa từ quê lên thành phố.
+- Thiếu kinh nghiệm sống tự lập.
+- Muốn hòa nhập và kết bạn.
+
+### Tuấn – Người rủ rê
+- Sinh viên quen biết trong trường.
+- Tự tin, giao tiếp tốt.
+- Thường xuyên mời Minh tham gia các hoạt động thiếu lành mạnh.
+- Có khả năng thay đổi tùy diễn biến cốt truyện.
+
+### Lan – Người bạn tốt
+- Sinh viên cùng lớp.
+- Quan tâm đến việc học và cuộc sống.
+- Có thể giúp Minh khi gặp khó khăn.
+
+### Cô Hương – Cố vấn sinh viên
+- Hỗ trợ sinh viên.
+- Đưa ra hướng giải quyết và cơ hội thay đổi.
+
+## 3. CỐT TRUYỆN
+
+Trò chơi gồm 5 chương:
+
+1. Ngày đầu xa nhà – làm quen môi trường mới.
+2. Những cuộc vui – áp lực hòa nhập và bỏ bê học tập.
+3. Cái bẫy tiền bạc – cá cược và lừa đảo.
+4. Vượt qua giới hạn – chất gây nghiện, rượu bia và an toàn cá nhân.
+5. Ngã rẽ cuộc đời – đối diện hệ quả và quyết định tương lai.
+
+Tổng thời lượng mục tiêu khoảng 30 phút.
+
+## 4. GAMEPLAY
+
+### Điều khiển
+- WASD: di chuyển.
+- Shift: chạy.
+- E: tương tác.
+- Chuột: xoay camera.
+- ESC: tạm dừng.
+
+### Hệ thống hội thoại
+NPC có lời thoại theo từng tình huống.
+
+Người chơi có thể:
+- Đồng ý.
+- Từ chối.
+- Tìm sự giúp đỡ.
+- Đề xuất lựa chọn khác.
+- Rời khỏi tình huống.
+
+Mỗi lựa chọn có thể tác động đến những sự kiện sau đó.
+
+## 5. HỆ THỐNG CHỈ SỐ
+
+Các chỉ số:
+- Học tập.
+- Tài chính.
+- Sức khỏe.
+- Quan hệ.
+- An toàn cá nhân.
+
+Chỉ số thay đổi theo các quyết định và sự kiện.
+
+Không thiết kế trò chơi theo hướng mọi lựa chọn sai đều dẫn đến thất bại. Người chơi cần có cơ hội nhận ra vấn đề, tìm sự giúp đỡ và thay đổi.
+
+## 6. KẾT THÚC
+
+- Tương lai rộng mở.
+- Đánh mất phương hướng.
+- Cơ hội làm lại.
+- Tương lai chưa định đoạt.
+
+Kết thúc phụ thuộc vào lịch sử lựa chọn, chỉ số và các sự kiện đã mở khóa.
+
+## 7. PHONG CÁCH ĐỒ HỌA
+
+- Cinematic 3D.
+- Góc nhìn thứ ba.
+- Camera đặt sau vai nhân vật.
+- Ánh sáng có chiều sâu.
+- Nhân vật có animation.
+- Bối cảnh đô thị và đại học Việt Nam.
+- Màu sắc thay đổi theo cảm xúc câu chuyện.
+
+## 8. KIẾN TRÚC KỸ THUẬT
+
+Frontend:
+- Vue 3.
+- Vite.
+- JavaScript.
+
+3D:
+- Three.js.
+- GLB/GLTF.
+- Animation Mixer.
+- Raycasting.
+- Third-person camera controller.
+
+Game logic:
+- Dialogue system.
+- Choice system.
+- Quest system.
+- Character stats.
+- Ending system.
+
+Lưu trữ:
+- LocalStorage.
+
+## 9. NGUYÊN TẮC THIẾT KẾ
+
+- Không cổ súy các hoạt động nguy hiểm.
+- Không mô tả chi tiết cách tham gia các hoạt động phạm pháp hoặc nguy hiểm.
+- Thể hiện hệ quả một cách có trách nhiệm.
+- Không đánh đồng mọi người rủ rê đều là người xấu.
+- Khuyến khích kỹ năng từ chối, tìm sự hỗ trợ và phục hồi.
+- Không biến trò chơi thành bài giảng khô khan.
+
+## 10. KẾ HOẠCH SẢN XUẤT
+
+Milestone 1: Nền tảng Vue và Three.js.
+
+Milestone 2: Nhân vật và camera third-person.
+
+Milestone 3: NPC và hội thoại.
+
+Milestone 4: Năm chương và hệ thống lựa chọn.
+
+Milestone 5: Chỉ số và kết thúc.
+
+Milestone 6: Kiểm thử và tối ưu.
+
+## 11. TIÊU CHÍ HOÀN THÀNH
+
+- Chạy được trên trình duyệt.
+- Điều khiển nhân vật ổn định.
+- Camera third-person hoạt động.
+- NPC có thể tương tác.
+- Lựa chọn làm thay đổi diễn biến.
+- Các chỉ số được cập nhật chính xác.
+- Có ít nhất bốn kết thúc.
+- Có thể lưu và tiếp tục tiến trình.
+- Hoàn thành một lượt chơi trong khoảng 30 phút.
