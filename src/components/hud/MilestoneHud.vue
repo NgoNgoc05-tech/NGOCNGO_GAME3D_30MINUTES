@@ -1,57 +1,135 @@
 <template>
   <div class="hud-layer">
-    <div class="hud-top">
-      <div class="title-badge">
-        <span class="badge-tag">Milestone 1 • Low Poly 3D</span>
-        <h1>30 Phút – Ngã Rẽ Cuộc Đời</h1>
+    <!-- Top bar: compact left chapter pill & compact right telemetry + quick actions -->
+    <header class="hud-top">
+      <div class="glass-pill chapter-pill">
+        <div class="chapter-meta">
+          <span class="game-eyebrow">30 Phút – Ngã Rẽ Cuộc Đời</span>
+          <span class="dot-sep">•</span>
+          <span class="location-tag">{{ activePreset.locationName }}</span>
+        </div>
+        <h1 class="chapter-title">{{ activePreset.label }}</h1>
       </div>
 
-      <div class="perf-box">
-        <div><strong>{{ stats.fps }}</strong> FPS (Target {{ targetFps }})</div>
-        <div>Render: {{ stats.renderWidth }}×{{ stats.renderHeight }} (PR {{ stats.pixelRatio }})</div>
-        <div>Draw calls: {{ stats.drawCalls }} | Tris: {{ stats.triangles }}</div>
-        <div>Geo/Tex: {{ stats.geometries }} / {{ stats.textures }}</div>
+      <div class="top-right-group">
+        <div class="glass-pill telemetry-pill" title="Thông số hiệu năng thực tế">
+          <span class="fps-chip">
+            <span :class="['status-dot', fpsHealthClass]" />
+            <strong>{{ stats.fps }}</strong> FPS
+          </span>
+          <span class="divider" />
+          <span>{{ stats.renderWidth }}×{{ stats.renderHeight }}</span>
+          <span class="divider" />
+          <span>DC {{ stats.drawCalls }}</span>
+          <span class="divider" />
+          <span>{{ formattedTriangles }} tris</span>
+        </div>
+
+        <div class="glass-pill quick-actions">
+          <button
+            type="button"
+            class="icon-btn"
+            :title="`Chuyển giới hạn FPS (hiện tại ${targetFps} FPS)`"
+            @click="$emit('toggle-fps')"
+          >
+            {{ targetFps }} FPS
+          </button>
+          <button
+            type="button"
+            class="icon-btn pause-btn"
+            @click="$emit('toggle-pause')"
+          >
+            {{ isPaused ? 'Tiếp tục' : 'Tạm dừng' }}
+            <kbd>ESC</kbd>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Subtle reticle dot only when mouse look is locked -->
+    <div v-if="isPointerLocked && !isPaused" class="center-reticle" />
+
+    <!-- Interaction prompt & transient feedback -->
+    <div v-if="!isPaused" class="center-prompts">
+      <div v-if="interactionNotice" class="glass-pill notice-toast">
+        <strong>{{ interactionNotice.label }}</strong>
+        <p>{{ interactionNotice.description }}</p>
+      </div>
+
+      <div v-else-if="nearbyInteractable" class="glass-pill interact-prompt">
+        <kbd>E</kbd>
+        <span>{{ nearbyInteractable.label }}</span>
       </div>
     </div>
 
-    <div class="hud-bottom">
-      <div class="mood-controls">
-        <span class="control-label">Tông màu cảm xúc (không hậu kỳ):</span>
+    <!-- Slim floating bottom controls & mood dock -->
+    <footer class="hud-bottom">
+      <button
+        v-if="!isPointerLocked && !isPaused"
+        type="button"
+        class="glass-pill controls-hint"
+        @click="$emit('lock-pointer')"
+      >
+        <span>Nhấp vào cảnh để khóa chuột xoay góc nhìn</span>
+        <span class="divider" />
+        <span><kbd>WASD</kbd> Đi</span>
+        <span><kbd>Shift</kbd> Chạy</span>
+        <span><kbd>E</kbd> Tương tác</span>
+      </button>
+
+      <nav class="glass-pill mood-dock" aria-label="Chọn bối cảnh chương">
         <button
           v-for="(preset, key) in moodPresets"
           :key="key"
           type="button"
-          :class="['mood-btn', { active: currentMood === key }]"
+          :title="preset.label"
+          :class="['mood-chip', { active: currentMood === key }]"
           @click="$emit('change-mood', key)"
         >
-          {{ preset.label }}
+          {{ preset.shortLabel }}
         </button>
-      </div>
+      </nav>
+    </footer>
 
-      <div class="action-controls">
-        <button type="button" class="action-btn" @click="$emit('toggle-fps')">
-          FPS Cap: {{ targetFps === 30 ? '30 FPS (GF63)' : '60 FPS' }}
-        </button>
-        <button type="button" class="action-btn" @click="$emit('toggle-pause')">
-          {{ isPaused ? 'Tiếp tục (ESC)' : 'Tạm dừng (ESC)' }}
-        </button>
-      </div>
-    </div>
-
-    <div v-if="isPaused" class="pause-backdrop">
+    <!-- Pause Modal -->
+    <div v-if="isPaused" class="pause-backdrop" @click.self="$emit('toggle-pause')">
       <div class="pause-card">
-        <h2>Tạm dừng</h2>
-        <p>Nền tảng Three.js + Vue 3 (JavaScript thuần) đang sẵn sàng.</p>
-        <button type="button" class="resume-btn" @click="$emit('toggle-pause')">
-          Tiếp tục xem cảnh
-        </button>
+        <span class="pause-badge">Tạm dừng</span>
+        <h2>30 Phút – Ngã Rẽ Cuộc Đời</h2>
+        <p class="pause-sub">
+          {{ activePreset.label }} — {{ activePreset.locationName }}
+        </p>
+
+        <div class="pause-specs">
+          <div><span>Độ phân giải</span><strong>{{ stats.renderWidth }}×{{ stats.renderHeight }} (PR {{ stats.pixelRatio }})</strong></div>
+          <div><span>Giới hạn khung hình</span><strong>{{ targetFps }} FPS (MSI GF63)</strong></div>
+          <div><span>Draw Calls / Geometry</span><strong>{{ stats.drawCalls }} / {{ stats.geometries }}</strong></div>
+        </div>
+
+        <div class="pause-controls-grid">
+          <span><kbd>W A S D</kbd> Di chuyển</span>
+          <span><kbd>Shift</kbd> Chạy nhanh</span>
+          <span><kbd>Chuột</kbd> Xoay camera</span>
+          <span><kbd>E</kbd> Tương tác</span>
+        </div>
+
+        <div class="pause-actions">
+          <button type="button" class="primary-btn" @click="$emit('toggle-pause')">
+            Tiếp tục khám phá
+          </button>
+          <button type="button" class="secondary-btn" @click="$emit('toggle-fps')">
+            Đổi FPS Cap ({{ targetFps === 30 ? '60 FPS' : '30 FPS' }})
+          </button>
+        </div>
       </div>
     </div>
   </div>
 </template>
 
 <script setup>
-defineProps({
+import { computed } from 'vue';
+
+const props = defineProps({
   stats: {
     type: Object,
     required: true,
@@ -72,9 +150,43 @@ defineProps({
     type: Boolean,
     required: true,
   },
+  isPointerLocked: {
+    type: Boolean,
+    default: false,
+  },
+  nearbyInteractable: {
+    type: Object,
+    default: null,
+  },
+  interactionNotice: {
+    type: Object,
+    default: null,
+  },
 });
 
-defineEmits(['change-mood', 'toggle-fps', 'toggle-pause']);
+defineEmits(['change-mood', 'toggle-fps', 'toggle-pause', 'lock-pointer']);
+
+const activePreset = computed(() => {
+  return props.moodPresets[props.currentMood] || Object.values(props.moodPresets)[0];
+});
+
+const fpsHealthClass = computed(() => {
+  if (props.stats.fps >= 27) {
+    return 'good';
+  }
+  if (props.stats.fps >= 20) {
+    return 'warn';
+  }
+  return 'low';
+});
+
+const formattedTriangles = computed(() => {
+  const tris = props.stats.triangles || 0;
+  if (tris >= 1000) {
+    return `${(tris / 1000).toFixed(1)}k`;
+  }
+  return String(tris);
+});
 </script>
 
 <style scoped>
@@ -88,6 +200,15 @@ defineEmits(['change-mood', 'toggle-fps', 'toggle-pause']);
   padding: 14px 18px;
 }
 
+.glass-pill {
+  background: rgba(15, 22, 33, 0.7);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 248, 232, 0.14);
+  border-radius: 12px;
+  box-shadow: 0 6px 20px rgba(8, 12, 20, 0.28);
+}
+
 .hud-top {
   display: flex;
   justify-content: space-between;
@@ -95,124 +216,360 @@ defineEmits(['change-mood', 'toggle-fps', 'toggle-pause']);
   gap: 12px;
 }
 
-.title-badge {
-  background: rgba(11, 14, 20, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 8px;
-  padding: 8px 12px;
+.chapter-pill {
+  padding: 8px 14px;
+  border-left: 3px solid #e7b96b;
 }
 
-.badge-tag {
-  display: inline-block;
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: #8be0c8;
-  margin-bottom: 2px;
-}
-
-.title-badge h1 {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 600;
-}
-
-.perf-box {
-  background: rgba(11, 14, 20, 0.78);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 8px;
-  padding: 8px 12px;
-  font-size: 12px;
-  line-height: 1.45;
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
-
-.hud-bottom {
+.chapter-meta {
   display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  gap: 12px;
-  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: #b9c7d8;
+  letter-spacing: 0.02em;
 }
 
-.mood-controls,
-.action-controls {
+.game-eyebrow {
+  color: #7ee0c6;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.dot-sep {
+  opacity: 0.5;
+}
+
+.chapter-title {
+  margin: 2px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: #faf6ee;
+}
+
+.top-right-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.telemetry-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  font-size: 11.5px;
+  color: #dce4ee;
+  font-variant-numeric: tabular-nums;
+}
+
+.fps-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #ffffff;
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.status-dot.good {
+  background-color: #5ee0a8;
+  box-shadow: 0 0 6px rgba(94, 224, 168, 0.7);
+}
+
+.status-dot.warn {
+  background-color: #f0b65b;
+}
+
+.status-dot.low {
+  background-color: #e86b6b;
+}
+
+.divider {
+  width: 1px;
+  height: 11px;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.quick-actions {
   pointer-events: auto;
   display: flex;
   align-items: center;
   gap: 6px;
-  flex-wrap: wrap;
-  background: rgba(11, 14, 20, 0.76);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 8px;
-  padding: 8px 10px;
+  padding: 4px;
 }
 
-.control-label {
-  font-size: 12px;
-  color: #c2cad6;
-  margin-right: 4px;
-}
-
-.mood-btn,
-.action-btn,
-.resume-btn {
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  background: rgba(34, 43, 58, 0.9);
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid transparent;
+  background: rgba(255, 255, 255, 0.06);
   color: #f3f5f8;
-  border-radius: 6px;
+  border-radius: 8px;
   padding: 5px 10px;
-  font-size: 12px;
+  font-size: 11.5px;
+  font-weight: 500;
   cursor: pointer;
   transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
-.mood-btn:hover,
-.action-btn:hover,
-.resume-btn:hover {
-  background: rgba(56, 72, 97, 0.95);
+.icon-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.18);
 }
 
-.mood-btn.active {
-  background: #2f7d6d;
-  border-color: #7ee0cb;
+kbd {
+  font-family: inherit;
+  font-size: 10.5px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #f0e8d8;
+}
+
+.center-reticle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: rgba(255, 250, 240, 0.72);
+  box-shadow: 0 0 4px rgba(0, 0, 0, 0.6);
+}
+
+.center-prompts {
+  position: absolute;
+  bottom: 72px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.interact-prompt {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #faf6ee;
+  border-color: rgba(231, 185, 107, 0.45);
+}
+
+.interact-prompt kbd {
+  background: #e7b96b;
+  color: #141c27;
+  border-color: transparent;
+  font-weight: 700;
+}
+
+.notice-toast {
+  max-width: 440px;
+  padding: 10px 16px;
+  text-align: center;
+  border-color: rgba(126, 224, 198, 0.4);
+}
+
+.notice-toast strong {
+  display: block;
+  font-size: 13px;
+  color: #8be0c8;
+  margin-bottom: 3px;
+}
+
+.notice-toast p {
+  margin: 0;
+  font-size: 12px;
+  color: #e4ebf4;
+  line-height: 1.4;
+}
+
+.hud-bottom {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.controls-hint {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  font-size: 11.5px;
+  color: #d6e0ec;
+  cursor: pointer;
+  border-color: rgba(255, 248, 232, 0.16);
+}
+
+.controls-hint:hover {
+  background: rgba(22, 32, 48, 0.85);
+}
+
+.mood-dock {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px;
+}
+
+.mood-chip {
+  border: 1px solid transparent;
+  background: transparent;
+  color: #ced8e5;
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.mood-chip:hover {
+  background: rgba(255, 255, 255, 0.09);
+  color: #ffffff;
+}
+
+.mood-chip.active {
+  background: linear-gradient(135deg, rgba(61, 165, 138, 0.85), rgba(45, 122, 110, 0.9));
+  border-color: rgba(145, 238, 214, 0.45);
+  color: #ffffff;
+  font-weight: 600;
 }
 
 .pause-backdrop {
   position: absolute;
   inset: 0;
   pointer-events: auto;
-  background: rgba(8, 11, 17, 0.65);
+  background: rgba(10, 15, 24, 0.62);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
 .pause-card {
-  background: #141a24;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: 10px;
-  padding: 20px 26px;
+  width: min(390px, 90vw);
+  background: rgba(18, 26, 38, 0.94);
+  border: 1px solid rgba(255, 248, 232, 0.16);
+  border-radius: 16px;
+  padding: 22px 24px;
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.55);
   text-align: center;
-  max-width: 340px;
+}
+
+.pause-badge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #e7b96b;
+  background: rgba(231, 185, 107, 0.14);
+  padding: 3px 10px;
+  border-radius: 999px;
+  margin-bottom: 10px;
 }
 
 .pause-card h2 {
-  margin: 0 0 8px;
+  margin: 0;
   font-size: 18px;
+  color: #faf6ee;
 }
 
-.pause-card p {
-  margin: 0 0 16px;
+.pause-sub {
+  margin: 6px 0 14px;
+  font-size: 12.5px;
+  color: #b7c5d6;
+}
+
+.pause-specs {
+  background: rgba(10, 15, 23, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.pause-specs > div {
+  display: flex;
+  justify-content: space-between;
+  color: #b8c5d6;
+}
+
+.pause-specs strong {
+  color: #f4f7fb;
+  font-variant-numeric: tabular-nums;
+}
+
+.pause-controls-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  font-size: 11.5px;
+  color: #cbd6e4;
+  margin-bottom: 16px;
+  text-align: left;
+  background: rgba(255, 255, 255, 0.04);
+  padding: 9px 12px;
+  border-radius: 10px;
+}
+
+.pause-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.primary-btn,
+.secondary-btn {
+  border-radius: 10px;
+  padding: 9px 14px;
   font-size: 13px;
-  color: #c5cdd9;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: transform 0.12s ease, background-color 0.15s ease;
 }
 
-.resume-btn {
-  padding: 8px 16px;
-  background: #2f7d6d;
-  border-color: #7ee0cb;
-  font-weight: 600;
+.primary-btn {
+  background: linear-gradient(135deg, #3da58a, #2c7e6c);
+  border-color: rgba(145, 238, 214, 0.4);
+  color: #ffffff;
+}
+
+.primary-btn:hover {
+  background: linear-gradient(135deg, #47b89a, #338f7b);
+}
+
+.secondary-btn {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #dce5f0;
+}
+
+.secondary-btn:hover {
+  background: rgba(255, 255, 255, 0.13);
 }
 </style>

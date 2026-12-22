@@ -8,9 +8,13 @@
         :current-mood="currentMood"
         :target-fps="targetFps"
         :is-paused="isPaused"
+        :is-pointer-locked="isPointerLocked"
+        :nearby-interactable="nearbyInteractable"
+        :interaction-notice="interactionNotice"
         @change-mood="handleMoodChange"
         @toggle-fps="handleToggleFps"
         @toggle-pause="handleTogglePause"
+        @lock-pointer="handleLockPointer"
       />
     </div>
   </div>
@@ -24,11 +28,16 @@ import { MOOD_PRESETS, RENDER_CONFIG } from '../engine/constants.js';
 
 // Keep GameEngine completely outside Vue reactivity proxies
 let engineInstance = null;
+let noticeTimerId = null;
 
 const canvasRef = ref(null);
 const currentMood = ref('morningCampus');
 const targetFps = ref(RENDER_CONFIG.targetFps);
 const isPaused = ref(false);
+const isPointerLocked = ref(false);
+const nearbyInteractable = ref(null);
+const interactionNotice = ref(null);
+
 const perfStats = ref({
   fps: 0,
   frameTimeMs: 0,
@@ -59,18 +68,28 @@ function handleTogglePause() {
   if (!engineInstance) {
     return;
   }
-  isPaused.value = !isPaused.value;
   if (isPaused.value) {
-    engineInstance.pause();
+    engineInstance.resume(true);
   } else {
-    engineInstance.resume();
+    engineInstance.pause();
   }
 }
 
-function handleKeyDown(event) {
-  if (event.key === 'Escape') {
-    handleTogglePause();
+function handleLockPointer() {
+  if (engineInstance && !isPaused.value) {
+    engineInstance.requestPointerLock();
   }
+}
+
+function showInteractionNotice(item) {
+  interactionNotice.value = item;
+  if (noticeTimerId !== null) {
+    window.clearTimeout(noticeTimerId);
+  }
+  noticeTimerId = window.setTimeout(() => {
+    interactionNotice.value = null;
+    noticeTimerId = null;
+  }, 3600);
 }
 
 onMounted(() => {
@@ -84,14 +103,27 @@ onMounted(() => {
     onPerfUpdate: (snapshot) => {
       perfStats.value = snapshot;
     },
+    onPauseChange: (paused) => {
+      isPaused.value = paused;
+    },
+    onPointerLockChange: (locked) => {
+      isPointerLocked.value = locked;
+    },
+    onInteractableChange: (item) => {
+      nearbyInteractable.value = item;
+    },
+    onInteract: (item) => {
+      showInteractionNotice(item);
+    },
   });
   engineInstance.start();
-
-  window.addEventListener('keydown', handleKeyDown);
 });
 
 onBeforeUnmount(() => {
-  window.removeEventListener('keydown', handleKeyDown);
+  if (noticeTimerId !== null) {
+    window.clearTimeout(noticeTimerId);
+    noticeTimerId = null;
+  }
   if (engineInstance) {
     engineInstance.destroy();
     engineInstance = null;
@@ -122,5 +154,10 @@ onBeforeUnmount(() => {
   display: block;
   width: 100%;
   height: 100%;
+  cursor: grab;
+}
+
+.game-canvas:active {
+  cursor: grabbing;
 }
 </style>

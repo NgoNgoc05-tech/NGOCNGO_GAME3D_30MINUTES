@@ -1,4 +1,7 @@
 import * as THREE from 'three';
+import { InputManager } from '../game/InputManager.js';
+import { PlayerController } from '../game/PlayerController.js';
+import { ThirdPersonCamera } from '../game/ThirdPersonCamera.js';
 import { RENDER_CONFIG } from './constants.js';
 import { LightingMood } from './LightingMood.js';
 import { LowPolyDemoScene } from './LowPolyDemoScene.js';
@@ -6,7 +9,7 @@ import { PerformanceMonitor } from './PerformanceMonitor.js';
 
 /**
  * Pure JavaScript Three.js GameEngine isolated from Vue Reactivity.
- * Configured for Low Poly 3D on MSI GF63 (1280x720, pixelRatio <= 1, 30 FPS target, no post-processing).
+ * Configured for Stylized Low Poly 3D on MSI GF63 (1280x720, pixelRatio <= 1, 30 FPS target, no post-processing).
  */
 export class GameEngine {
   constructor(canvas, options = {}) {
@@ -20,10 +23,14 @@ export class GameEngine {
     this.isPaused = false;
     this.isDestroyed = false;
 
+    this._onPauseChange = options.onPauseChange || null;
+    this._onPointerLockChange = options.onPointerLockChange || null;
+    this._onInteractableChange = options.onInteractableChange || null;
+    this._onInteract = options.onInteract || null;
+
     this._rafId = null;
     this._lastTickMs = 0;
     this._lastRenderMs = 0;
-    this._cameraAngle = 0;
 
     this.renderer = new THREE.WebGLRenderer({
       canvas: this.canvas,
@@ -32,22 +39,66 @@ export class GameEngine {
       stencil: false,
     });
     this.renderer.shadowMap.enabled = RENDER_CONFIG.shadows;
+    if (RENDER_CONFIG.shadows) {
+      this.renderer.shadowMap.type = THREE.BasicShadowMap;
+    }
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.04;
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, RENDER_CONFIG.maxPixelRatio));
     this.renderer.setSize(RENDER_CONFIG.width, RENDER_CONFIG.height, false);
 
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(
-      52,
+      50,
       RENDER_CONFIG.width / RENDER_CONFIG.height,
       0.2,
-      140
+      165
     );
-    this.camera.position.set(1.4, 2.6, 9.6);
-    this.camera.lookAt(0, 1.35, 3);
 
     this.lightingMood = new LightingMood(this.scene, options.initialMood || 'morningCampus');
     this.demoScene = new LowPolyDemoScene(this.scene);
+    this.demoScene.updateMoodVisuals(this.lightingMood.lampGlow);
+
+    this.inputManager = new InputManager(this.canvas, {
+      onPointerLockChange: (locked) => {
+        if (typeof this._onPointerLockChange === 'function') {
+          this._onPointerLockChange(locked);
+        }
+        // Pressing ESC while pointer-locked unlocks pointer; pause automatically for clean UX
+        if (!locked && !this.isPaused && !this.isDestroyed) {
+          this.pause();
+        }
+      },
+      onEscapeKey: () => {
+        if (this.isDestroyed) {
+          return;
+        }
+        if (this.isPaused) {
+          this.resume(false);
+        } else if (!this.inputManager.isPointerLocked) {
+          this.pause();
+        }
+      },
+    });
+
+    this.thirdPersonCamera = new ThirdPersonCamera(
+      this.camera,
+      this.demoScene.collisionWorld
+    );
+    this.thirdPersonCamera.snapToTarget(this.demoScene.character.root.position);
+
+    this.playerController = new PlayerController(
+      this.demoScene.character,
+      this.inputManager,
+      this.demoScene.collisionWorld,
+      this.thirdPersonCamera,
+      {
+        onInteractableChange: this._onInteractableChange,
+        onInteract: this._onInteract,
+      }
+    );
+
     this.perfMonitor = new PerformanceMonitor(options.onPerfUpdate, 500);
 
     this._onResizeBound = this.handleResize.bind(this);
@@ -93,21 +144,20 @@ export class GameEngine {
       this.perfMonitor.recordFrame(timestamp, this.renderer);
     };
 
-    // Render one initial frame immediately
     this.renderer.render(this.scene, this.camera);
     this._rafId = window.requestAnimationFrame(loop);
   }
 
   _update(delta) {
     this.lightingMood.update(delta);
-    this.demoScene.update(delta);
+    this.demoScene.updateMoodVisuals(this.lightingMood.lampGlow);
+    this.playerController.update(delta);
+  }
 
-    // Gentle showcase sway over-the-shoulder until Milestone 2 adds ThirdPersonCamera
-    this._cameraAngle += delta * 0.22;
-    const offsetX = 1.2 + Math.sin(this._cameraAngle) * 0.9;
-    const offsetZ = 9.4 + Math.cos(this._cameraAngle) * 0.45;
-    this.camera.position.set(offsetX, 2.45, offsetZ);
-    this.camera.lookAt(0, 1.4, 2.5);
+  requestPointerLock() {
+    if (!this.isDestroyed && !this.isPaused) {
+      this.inputManager.requestPointerLock();
+    }
   }
 
   setMood(moodKey) {
@@ -117,6 +167,7 @@ export class GameEngine {
     this.lightingMood.setMood(moodKey);
     if (this.isPaused) {
       this.lightingMood.update(0.5);
+      this.demoScene.updateMoodVisuals(this.lightingMood.lampGlow);
       this.renderer.render(this.scene, this.camera);
     }
   }
@@ -127,25 +178,40 @@ export class GameEngine {
   }
 
   pause() {
+    if (this.isDestroyed || this.isPaused) {
+      return;
+    }
     this.isPaused = true;
+    this.inputManager.setEnabled(false);
+    this.inputManager.exitPointerLock();
+    if (typeof this._onPauseChange === 'function') {
+      this._onPauseChange(true);
+    }
   }
 
-  resume() {
+  resume(lockPointer = true) {
     if (this.isDestroyed) {
       return;
     }
     this.isPaused = false;
+    this.inputManager.setEnabled(true);
     const now = performance.now();
     this._lastTickMs = now;
     this._lastRenderMs = now;
     this.perfMonitor.reset(now);
+
+    if (lockPointer) {
+      this.inputManager.requestPointerLock();
+    }
+    if (typeof this._onPauseChange === 'function') {
+      this._onPauseChange(false);
+    }
   }
 
   handleResize() {
     if (this.isDestroyed) {
       return;
     }
-    // Enforce pixelRatio <= 1 and internal resolution strictly at 1280x720
     const safePixelRatio = Math.min(window.devicePixelRatio || 1, RENDER_CONFIG.maxPixelRatio);
     if (this.renderer.getPixelRatio() !== safePixelRatio) {
       this.renderer.setPixelRatio(safePixelRatio);
@@ -180,6 +246,7 @@ export class GameEngine {
 
     window.removeEventListener('resize', this._onResizeBound);
 
+    this.inputManager.dispose();
     this.demoScene.dispose();
     this.lightingMood.dispose();
     this.scene.clear();
