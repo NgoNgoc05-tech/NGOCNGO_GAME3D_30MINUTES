@@ -41,10 +41,17 @@
       />
 
       <ChapterTransition
-        v-if="!isOnTitleScreen"
+        v-if="!isOnTitleScreen && !endingResult"
         :transition="chapterTransition"
         @dismiss="handleDismissTransition"
         @next-chapter="handleNextChapter"
+      />
+
+      <EndingScreen
+        v-if="!isOnTitleScreen && endingResult"
+        :ending="endingResult"
+        @new-game="handleNewGame"
+        @explore="handleExploreAfterEnding"
       />
     </div>
   </div>
@@ -55,9 +62,11 @@ import { onBeforeUnmount, onMounted, ref } from 'vue';
 import DialogueOverlay from '../components/dialogue/DialogueOverlay.vue';
 import MilestoneHud from '../components/hud/MilestoneHud.vue';
 import ChapterTransition from '../components/menus/ChapterTransition.vue';
+import EndingScreen from '../components/menus/EndingScreen.vue';
 import StartScreen from '../components/menus/StartScreen.vue';
 import { GameEngine } from '../engine/GameEngine.js';
 import { MOOD_PRESETS, RENDER_CONFIG } from '../engine/constants.js';
+import { evaluateEnding } from '../systems/EndingSystem.js';
 
 // Keep GameEngine completely outside Vue reactivity proxies
 let engineInstance = null;
@@ -70,6 +79,7 @@ const currentMood = ref('morningCampus');
 const currentChapter = ref(null);
 const questState = ref(null);
 const chapterTransition = ref(null);
+const endingResult = ref(null);
 const targetFps = ref(RENDER_CONFIG.targetFps);
 const isOnTitleScreen = ref(true);
 const isPaused = ref(false);
@@ -99,6 +109,8 @@ const perfStats = ref({
 });
 
 function handleNewGame() {
+  handleDismissTransition();
+  endingResult.value = null;
   interactionNotice.value = null;
   choiceFeedback.value = null;
   nearbyInteractable.value = null;
@@ -108,11 +120,20 @@ function handleNewGame() {
 }
 
 function handleContinueGame() {
+  handleDismissTransition();
+  endingResult.value = null;
   interactionNotice.value = null;
   choiceFeedback.value = null;
   nearbyInteractable.value = null;
   if (engineInstance) {
     engineInstance.continueGame();
+  }
+}
+
+function handleExploreAfterEnding() {
+  endingResult.value = null;
+  if (engineInstance) {
+    engineInstance.dismissEndingScreen();
   }
 }
 
@@ -274,6 +295,10 @@ onMounted(() => {
     },
     onChapterTransition: (transition) => {
       showChapterTransition(transition);
+    },
+    onEndingReady: (endingInput) => {
+      handleDismissTransition();
+      endingResult.value = evaluateEnding(endingInput);
     },
   });
   engineInstance.start();

@@ -31,6 +31,7 @@ export class GameEngine {
     this.isPaused = false;
     this.isInDialogue = false;
     this.isOnTitleScreen = true;
+    this.isShowingEnding = false;
     this.isDestroyed = false;
     this._activeNpcId = null;
     this._titleOrbitAngle = 0;
@@ -111,12 +112,14 @@ export class GameEngine {
       onChapterChange: this._onChapterChange,
       onQuestsChange: this._onQuestsChange,
       onChapterTransition: (transition) => {
-        if (
-          transition &&
-          transition.mode === 'ending_ready' &&
-          typeof this._onEndingReady === 'function'
-        ) {
-          this._onEndingReady(transition.endingInput, transition);
+        if (transition && transition.mode === 'ending_ready') {
+          this.isShowingEnding = true;
+          this.inputManager.setEnabled(false);
+          this.inputManager.exitPointerLock();
+          if (typeof this._onEndingReady === 'function') {
+            this._onEndingReady(transition.endingInput, transition);
+          }
+          return;
         }
         if (transition && typeof this._onChapterTransition === 'function') {
           this._onChapterTransition(transition);
@@ -136,12 +139,19 @@ export class GameEngine {
         if (typeof this._onPointerLockChange === 'function') {
           this._onPointerLockChange(locked);
         }
-        if (!locked && !this.isPaused && !this.isInDialogue && !this.isOnTitleScreen && !this.isDestroyed) {
+        if (
+          !locked &&
+          !this.isPaused &&
+          !this.isInDialogue &&
+          !this.isOnTitleScreen &&
+          !this.isShowingEnding &&
+          !this.isDestroyed
+        ) {
           this.pause();
         }
       },
       onEscapeKey: () => {
-        if (this.isDestroyed || this.isOnTitleScreen) {
+        if (this.isDestroyed || this.isOnTitleScreen || this.isShowingEnding) {
           return;
         }
         if (this.isInDialogue) {
@@ -242,6 +252,7 @@ export class GameEngine {
     this.dialogueRunner.resetState();
     this.chapterManager.resetProgress();
     this.isInDialogue = false;
+    this.isShowingEnding = false;
     this._activeNpcId = null;
     this._pendingCompletionCheck = false;
 
@@ -298,22 +309,18 @@ export class GameEngine {
     this.dialogueRunner.restoreState(saved);
     this.chapterManager.resetProgress();
     this.isInDialogue = false;
+    this.isShowingEnding = false;
     this._activeNpcId = null;
     this._pendingCompletionCheck = false;
 
-    const loaded = this.chapterManager.loadChapter(saved.chapterId || DEFAULT_CHAPTER_ID, {
-      immediateMood: true,
-      showTransition: true,
-      emitCompletion: false,
-    });
-    this.currentMood = saved.currentChapter || loaded?.moodKey || 'morningCampus';
+    // Position and mood first so if Chapter 5 is complete and emits ending_ready, state stays consistent
+    this.currentMood = saved.currentChapter || 'morningCampus';
     this.lightingMood.setMood(this.currentMood, true);
     this.demoScene.updateMoodVisuals(this.lightingMood.lampGlow);
     if (typeof this._onMoodChange === 'function') {
       this._onMoodChange(this.currentMood);
     }
 
-    // Clamp loaded coordinates safely inside valid campus collision bounds
     const resolved = this.demoScene.collisionWorld.resolvePlayerMovement(
       saved.playerPosition.x,
       saved.playerPosition.z,
@@ -342,6 +349,16 @@ export class GameEngine {
     if (typeof this._onPauseChange === 'function') {
       this._onPauseChange(false);
     }
+
+    this.chapterManager.loadChapter(saved.chapterId || DEFAULT_CHAPTER_ID, {
+      immediateMood: true,
+      showTransition: true,
+      emitCompletion: false,
+      showCompletionIfComplete: true,
+    });
+    // Preserve saved lighting mood if player changed it with F3
+    this.lightingMood.setMood(this.currentMood, true);
+    this.demoScene.updateMoodVisuals(this.lightingMood.lampGlow);
 
     return true;
   }
@@ -520,8 +537,24 @@ export class GameEngine {
     }
   }
 
+  dismissEndingScreen() {
+    if (this.isDestroyed) {
+      return;
+    }
+    this.isShowingEnding = false;
+    if (!this.isPaused && !this.isOnTitleScreen && !this.isInDialogue) {
+      this.inputManager.setEnabled(true);
+    }
+  }
+
   requestPointerLock() {
-    if (!this.isDestroyed && !this.isPaused && !this.isInDialogue && !this.isOnTitleScreen) {
+    if (
+      !this.isDestroyed &&
+      !this.isPaused &&
+      !this.isInDialogue &&
+      !this.isOnTitleScreen &&
+      !this.isShowingEnding
+    ) {
       this.inputManager.requestPointerLock();
     }
   }

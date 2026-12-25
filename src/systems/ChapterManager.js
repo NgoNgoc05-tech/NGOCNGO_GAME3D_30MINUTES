@@ -64,10 +64,14 @@ export class ChapterManager {
     }
 
     const questState = this.evaluateProgress({
-      emitCompletion: options.emitCompletion !== false,
+      emitCompletion: false,
     });
 
-    if (options.showTransition && typeof this.onChapterTransition === 'function') {
+    if (options.showCompletionIfComplete && questState?.isChapterComplete) {
+      this.evaluateProgress({ emitCompletion: true });
+    } else if (options.emitCompletion === true && questState?.isChapterComplete) {
+      this.evaluateProgress({ emitCompletion: true });
+    } else if (options.showTransition && typeof this.onChapterTransition === 'function') {
       this.onChapterTransition({
         mode: 'intro',
         chapter: this._buildChapterSnapshot(targetChapter),
@@ -146,9 +150,9 @@ export class ChapterManager {
     }
 
     const alreadyCompleted = this.completedChapterIds.has(this.currentChapter.id);
-    if (isChapterComplete && !alreadyCompleted) {
+    if (isChapterComplete && !alreadyCompleted && options.emitCompletion !== false) {
       this.completedChapterIds.add(this.currentChapter.id);
-      if (options.emitCompletion !== false && typeof this.onChapterTransition === 'function') {
+      if (typeof this.onChapterTransition === 'function') {
         const isFinal = Boolean(completion.isFinalChapter || completion.endingTrigger);
         this.onChapterTransition({
           mode: isFinal ? 'ending_ready' : 'complete',

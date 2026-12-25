@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { chapter1 } from '../src/data/chapters/chapter1.js';
+import { chapter5 } from '../src/data/chapters/chapter5.js';
 import { MOOD_PRESETS } from '../src/engine/constants.js';
 import { CollisionWorld } from '../src/game/CollisionWorld.js';
 import { ChapterManager } from '../src/systems/ChapterManager.js';
@@ -151,4 +152,114 @@ test('CollisionWorld.removeByOwner chỉ xóa NPC, không xóa vật cản tĩnh
   assert.equal(world.interactables[0].id, 'sign');
 
   world.dispose();
+});
+
+test('tải lại khi đã xong Chương 1 (emitCompletion:false rồi evaluateProgress) vẫn không bị nuốt màn complete', () => {
+  const npcManager = createMockNpcManager();
+  const lightingMood = createMockLightingMood();
+  const dialogueRunner = new DialogueRunner();
+  const transitions = [];
+
+  const manager = new ChapterManager({
+    chapters: [chapter1],
+    npcManager,
+    dialogueRunner,
+    lightingMood,
+    onChapterTransition: (t) => {
+      transitions.push(t);
+    },
+  });
+
+  // Giả lập trạng thái save đã hoàn thành toàn bộ nhiệm vụ Chương 1
+  dialogueRunner.resolvedChoiceNodes.add('tuan_entry');
+  dialogueRunner.resolvedChoiceNodes.add('lan_entry');
+  dialogueRunner.resolvedChoiceNodes.add('huong_entry');
+
+  // Bước 1: gọi loadChapter giống continueGame() với emitCompletion: false
+  manager.loadChapter(chapter1.id, {
+    immediateMood: true,
+    showTransition: true,
+    emitCompletion: false,
+    showCompletionIfComplete: true,
+  });
+
+  // Phải hiện ngay màn complete (không bị intro đè mất)
+  assert.equal(transitions.length, 1);
+  assert.equal(transitions[0].mode, 'complete');
+  assert.equal(transitions[0].nextChapterId, 'chapter_2');
+
+  // Gọi lại evaluateProgress() không được lặp lại complete
+  manager.evaluateProgress({ emitCompletion: true });
+  assert.equal(transitions.length, 1);
+
+  manager.dispose();
+});
+
+test('gọi loadChapter với emitCompletion:false không được đánh dấu sớm completedChapterIds', () => {
+  const npcManager = createMockNpcManager();
+  const lightingMood = createMockLightingMood();
+  const dialogueRunner = new DialogueRunner();
+  const transitions = [];
+
+  const manager = new ChapterManager({
+    chapters: [chapter1],
+    npcManager,
+    dialogueRunner,
+    lightingMood,
+    onChapterTransition: (t) => {
+      transitions.push(t);
+    },
+  });
+
+  dialogueRunner.resolvedChoiceNodes.add('tuan_entry');
+  dialogueRunner.resolvedChoiceNodes.add('lan_entry');
+  dialogueRunner.resolvedChoiceNodes.add('huong_entry');
+
+  manager.loadChapter(chapter1.id, { showTransition: false, emitCompletion: false });
+  assert.equal(manager.completedChapterIds.has(chapter1.id), false);
+  assert.equal(transitions.length, 0);
+
+  // Sau đó evaluateProgress(emitCompletion:true) phải vẫn phát complete
+  manager.evaluateProgress({ emitCompletion: true });
+  assert.equal(transitions.length, 1);
+  assert.equal(transitions[0].mode, 'complete');
+
+  manager.dispose();
+});
+
+test('tải lại khi đã xong Chương 5 hiện thẳng ending_ready và không bị intro đè mất', () => {
+  const npcManager = createMockNpcManager();
+  const lightingMood = createMockLightingMood();
+  const dialogueRunner = new DialogueRunner();
+  const transitions = [];
+
+  const manager = new ChapterManager({
+    chapters: [chapter5],
+    npcManager,
+    dialogueRunner,
+    lightingMood,
+    onChapterTransition: (t) => {
+      transitions.push(t);
+    },
+  });
+
+  dialogueRunner.resolvedChoiceNodes.add('ch5_tuan_entry');
+  dialogueRunner.resolvedChoiceNodes.add('ch5_lan_entry');
+  dialogueRunner.resolvedChoiceNodes.add('ch5_huong_entry');
+  dialogueRunner.resolvedChoiceNodes.add('ch5_final_entry');
+  dialogueRunner.flags.add('ch5_final_positive');
+
+  manager.loadChapter(chapter5.id, {
+    immediateMood: true,
+    showTransition: true,
+    emitCompletion: false,
+    showCompletionIfComplete: true,
+  });
+
+  assert.equal(transitions.length, 1);
+  assert.equal(transitions[0].mode, 'ending_ready');
+  assert.equal(transitions[0].endingTrigger, 'evaluate_ending');
+  assert.ok(transitions[0].endingInput.flags.includes('ch5_final_positive'));
+
+  manager.dispose();
 });
