@@ -12,7 +12,7 @@
       </div>
 
       <div class="top-right-group">
-        <div class="glass-pill telemetry-pill" title="Thông số hiệu năng thực tế">
+        <div v-if="showDebugHud" class="glass-pill telemetry-pill" title="Thông số hiệu năng thực tế (F3 để ẩn)">
           <span class="fps-chip">
             <span :class="['status-dot', fpsHealthClass]" />
             <strong>{{ stats.fps }}</strong> FPS
@@ -27,6 +27,7 @@
 
         <div class="glass-pill quick-actions">
           <button
+            v-if="showDebugHud"
             type="button"
             class="icon-btn"
             :title="`Chuyển giới hạn FPS (hiện tại ${targetFps} FPS)`"
@@ -46,11 +47,24 @@
       </div>
     </header>
 
-    <!-- Subtle reticle dot only when mouse look is locked -->
-    <div v-if="isPointerLocked && !isPaused" class="center-reticle" />
+    <!-- Stat delta feedback pill after making a dialogue choice -->
+    <div v-if="choiceFeedback" class="feedback-banner">
+      <div class="glass-pill feedback-pill">
+        <span
+          v-for="item in choiceFeedback.changes"
+          :key="item.key"
+          :class="['delta-chip', item.delta > 0 ? 'pos' : 'neg']"
+        >
+          {{ item.label }} {{ item.delta > 0 ? `+${item.delta}` : item.delta }}
+        </span>
+      </div>
+    </div>
 
-    <!-- Interaction prompt & transient feedback -->
-    <div v-if="!isPaused" class="center-prompts">
+    <!-- Subtle reticle dot only when exploring with locked mouse -->
+    <div v-if="isPointerLocked && !isPaused && !isInDialogue" class="center-reticle" />
+
+    <!-- Interaction prompt & landmark toast -->
+    <div v-if="!isPaused && !isInDialogue" class="center-prompts">
       <div v-if="interactionNotice" class="glass-pill notice-toast">
         <strong>{{ interactionNotice.label }}</strong>
         <p>{{ interactionNotice.description }}</p>
@@ -62,8 +76,8 @@
       </div>
     </div>
 
-    <!-- Slim floating bottom controls & mood dock -->
-    <footer class="hud-bottom">
+    <!-- Slim floating bottom controls & mood dock (hidden during dialogue) -->
+    <footer v-if="!isInDialogue" class="hud-bottom">
       <button
         v-if="!isPointerLocked && !isPaused"
         type="button"
@@ -74,10 +88,10 @@
         <span class="divider" />
         <span><kbd>WASD</kbd> Đi</span>
         <span><kbd>Shift</kbd> Chạy</span>
-        <span><kbd>E</kbd> Tương tác</span>
+        <span><kbd>E</kbd> Trò chuyện / Tương tác</span>
       </button>
 
-      <nav class="glass-pill mood-dock" aria-label="Chọn bối cảnh chương">
+      <nav v-if="showDebugHud" class="glass-pill mood-dock" aria-label="Chọn bối cảnh chương">
         <button
           v-for="(preset, key) in moodPresets"
           :key="key"
@@ -110,7 +124,7 @@
           <span><kbd>W A S D</kbd> Di chuyển</span>
           <span><kbd>Shift</kbd> Chạy nhanh</span>
           <span><kbd>Chuột</kbd> Xoay camera</span>
-          <span><kbd>E</kbd> Tương tác</span>
+          <span><kbd>E</kbd> Nói chuyện / Tương tác</span>
         </div>
 
         <div class="pause-actions">
@@ -154,11 +168,23 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  isInDialogue: {
+    type: Boolean,
+    default: false,
+  },
+  showDebugHud: {
+    type: Boolean,
+    default: false,
+  },
   nearbyInteractable: {
     type: Object,
     default: null,
   },
   interactionNotice: {
+    type: Object,
+    default: null,
+  },
+  choiceFeedback: {
     type: Object,
     default: null,
   },
@@ -202,8 +228,8 @@ const formattedTriangles = computed(() => {
 
 .glass-pill {
   background: rgba(15, 22, 33, 0.7);
-  backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
   border: 1px solid rgba(255, 248, 232, 0.14);
   border-radius: 12px;
   box-shadow: 0 6px 20px rgba(8, 12, 20, 0.28);
@@ -336,6 +362,35 @@ kbd {
   color: #f0e8d8;
 }
 
+.feedback-banner {
+  position: absolute;
+  top: 72px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.feedback-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-color: rgba(145, 238, 214, 0.3);
+}
+
+.delta-chip {
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.delta-chip.pos {
+  color: #6ee0b0;
+}
+
+.delta-chip.neg {
+  color: #f29285;
+}
+
 .center-reticle {
   position: absolute;
   top: 50%;
@@ -350,7 +405,7 @@ kbd {
 
 .center-prompts {
   position: absolute;
-  bottom: 72px;
+  bottom: 92px;
   left: 50%;
   transform: translateX(-50%);
   display: flex;
@@ -458,8 +513,8 @@ kbd {
   inset: 0;
   pointer-events: auto;
   background: rgba(10, 15, 24, 0.62);
-  backdrop-filter: blur(5px);
   -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
   display: flex;
   align-items: center;
   justify-content: center;

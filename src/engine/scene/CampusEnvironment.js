@@ -651,11 +651,11 @@ export class CampusEnvironment {
     world.addCenteredBox(-4.4, 24.5, 1.2, 1.2, 3.0, true);
     world.addCenteredBox(4.4, 24.5, 1.2, 1.2, 3.0, true);
 
-    // Planter boxes (block player, let camera glide above)
-    world.addCenteredBox(-8.6, -8.8, 4.4, 4.4, 0.8, false);
-    world.addCenteredBox(8.6, -8.8, 4.4, 4.4, 0.8, false);
-    world.addCenteredBox(-8.6, 2.0, 4.4, 4.4, 0.8, false);
-    world.addCenteredBox(8.6, 2.0, 4.4, 4.4, 0.8, false);
+    // Planter boxes (block player & low camera angles)
+    world.addCenteredBox(-8.6, -8.8, 4.4, 4.4, 0.8, true);
+    world.addCenteredBox(8.6, -8.8, 4.4, 4.4, 0.8, true);
+    world.addCenteredBox(-8.6, 2.0, 4.4, 4.4, 0.8, true);
+    world.addCenteredBox(8.6, 2.0, 4.4, 4.4, 0.8, true);
 
     // Campus benches
     const benchBoxes = [
@@ -667,7 +667,7 @@ export class CampusEnvironment {
       [4.2, 11.5, 0.7, 2.3],
     ];
     for (const [bx, bz, bw, bd] of benchBoxes) {
-      world.addCenteredBox(bx, bz, bw, bd, 0.9, false);
+      world.addCenteredBox(bx, bz, bw, bd, 0.9, true);
     }
 
     // Street lamp poles & signpost
@@ -680,12 +680,16 @@ export class CampusEnvironment {
       [10.2, -5.6],
     ];
     for (const [px, pz] of poleCoords) {
-      world.addCenteredBox(px, pz, 0.45, 0.45, 4.0, false);
+      world.addCenteredBox(px, pz, 0.45, 0.45, 4.0, true);
     }
-    world.addCenteredBox(-4.3, 4.3, 2.1, 0.45, 2.3, false);
+    world.addCenteredBox(-4.3, 4.3, 2.1, 0.45, 2.3, true);
 
-    // Tree trunks (only trunks block player/camera)
+    // Tree trunks (only trunks block player/camera, including the 4 courtyard planter trees)
     const treeTrunks = [
+      [-8.6, -8.8],
+      [8.6, -8.8],
+      [-8.6, 2.0],
+      [8.6, 2.0],
       [-6.8, 11.5],
       [6.8, 11.5],
       [-19.5, 6.5],
@@ -703,7 +707,7 @@ export class CampusEnvironment {
       world.addCenteredBox(tx, tz, 0.75, 0.75, 4.0, true);
     }
 
-    // Sample campus interactable landmarks for Milestone 2 E-key verification
+    // Campus interactable landmarks
     world.addInteractable({
       id: 'signpost',
       label: 'Xem Biển chỉ dẫn khuôn viên',
@@ -715,7 +719,7 @@ export class CampusEnvironment {
     world.addInteractable({
       id: 'hall_entrance',
       label: 'Kiểm tra cửa Giảng đường Trung tâm',
-      description: 'Khu giảng đường chính nơi diễn ra các buổi học năm nhất (NPC sẽ xuất hiện ở Milestone 3).',
+      description: 'Khu giảng đường chính nơi diễn ra các buổi học năm nhất. Cô Hương đang đứng ngay trước sảnh để hỗ trợ sinh viên.',
       x: 0,
       z: -13.6,
       radius: 2.8,

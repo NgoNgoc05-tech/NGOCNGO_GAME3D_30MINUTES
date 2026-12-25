@@ -3,8 +3,7 @@
     "target": "ES2022",
     "module": "ESNext",
     "moduleResolution": "bundler",
-    "checkJs": false,
-    "baseUrl": "."
+    "checkJs": false
   },
   "include": ["src/**/*.js", "src/**/*.vue"]
 }

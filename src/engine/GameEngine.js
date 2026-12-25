@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { InputManager } from '../game/InputManager.js';
 import { PlayerController } from '../game/PlayerController.js';
 import { ThirdPersonCamera } from '../game/ThirdPersonCamera.js';
+import { DialogueRunner } from '../systems/DialogueRunner.js';
 import { RENDER_CONFIG } from './constants.js';
 import { LightingMood } from './LightingMood.js';
 import { LowPolyDemoScene } from './LowPolyDemoScene.js';
@@ -21,15 +22,18 @@ export class GameEngine {
     this.targetFps = options.targetFps || RENDER_CONFIG.targetFps;
     this.isRunning = false;
     this.isPaused = false;
+    this.isInDialogue = false;
     this.isDestroyed = false;
+    this._activeNpcId = null;
 
     this._onPauseChange = options.onPauseChange || null;
     this._onPointerLockChange = options.onPointerLockChange || null;
     this._onInteractableChange = options.onInteractableChange || null;
     this._onInteract = options.onInteract || null;
+    this._onDialogueChange = options.onDialogueChange || null;
+    this._onChoiceFeedback = options.onChoiceFeedback || null;
 
     this._rafId = null;
-    this._lastTickMs = 0;
     this._lastRenderMs = 0;
 
     this.renderer = new THREE.WebGLRenderer({
@@ -60,18 +64,34 @@ export class GameEngine {
     this.demoScene = new LowPolyDemoScene(this.scene);
     this.demoScene.updateMoodVisuals(this.lightingMood.lampGlow);
 
+    this.dialogueRunner = new DialogueRunner({
+      onDialogueChange: (snapshot) => {
+        if (!snapshot && this.isInDialogue) {
+          this._finishDialogueCleanup();
+        }
+        if (typeof this._onDialogueChange === 'function') {
+          this._onDialogueChange(snapshot);
+        }
+      },
+      onChoiceFeedback: this._onChoiceFeedback,
+    });
+
     this.inputManager = new InputManager(this.canvas, {
       onPointerLockChange: (locked) => {
         if (typeof this._onPointerLockChange === 'function') {
           this._onPointerLockChange(locked);
         }
-        // Pressing ESC while pointer-locked unlocks pointer; pause automatically for clean UX
-        if (!locked && !this.isPaused && !this.isDestroyed) {
+        // Only auto-pause on unlock when exploring (not when entering dialogue)
+        if (!locked && !this.isPaused && !this.isInDialogue && !this.isDestroyed) {
           this.pause();
         }
       },
       onEscapeKey: () => {
         if (this.isDestroyed) {
+          return;
+        }
+        if (this.isInDialogue) {
+          this.closeDialogue();
           return;
         }
         if (this.isPaused) {
@@ -95,7 +115,13 @@ export class GameEngine {
       this.thirdPersonCamera,
       {
         onInteractableChange: this._onInteractableChange,
-        onInteract: this._onInteract,
+        onInteract: (item) => {
+          if (item && item.type === 'npc' && item.npcId) {
+            this.startDialogue(item.npcId);
+          } else if (typeof this._onInteract === 'function') {
+            this._onInteract(item);
+          }
+        },
       }
     );
 
@@ -112,7 +138,6 @@ export class GameEngine {
     }
     this.isRunning = true;
     const now = performance.now();
-    this._lastTickMs = now;
     this._lastRenderMs = now;
     this.perfMonitor.reset(now);
 
@@ -124,7 +149,6 @@ export class GameEngine {
       this._rafId = window.requestAnimationFrame(loop);
 
       if (this.isPaused) {
-        this._lastTickMs = timestamp;
         this._lastRenderMs = timestamp;
         return;
       }
@@ -137,7 +161,6 @@ export class GameEngine {
       const rawDelta = (timestamp - this._lastRenderMs) / 1000;
       const delta = Math.min(Math.max(rawDelta, 0.001), RENDER_CONFIG.maxDeltaSeconds);
       this._lastRenderMs = timestamp;
-      this._lastTickMs = timestamp;
 
       this._update(delta);
       this.renderer.render(this.scene, this.camera);
@@ -151,11 +174,78 @@ export class GameEngine {
   _update(delta) {
     this.lightingMood.update(delta);
     this.demoScene.updateMoodVisuals(this.lightingMood.lampGlow);
-    this.playerController.update(delta);
+
+    if (this.isInDialogue) {
+      const npc = this._activeNpcId ? this.demoScene.npcManager.getNpc(this._activeNpcId) : null;
+      this.playerController.updateDialogueIdle(delta, npc ? npc.root.position : null);
+    } else {
+      this.playerController.update(delta);
+    }
+
+    this.demoScene.updateNpcs(delta);
+  }
+
+  startDialogue(npcId) {
+    if (this.isDestroyed || this.isPaused || this.isInDialogue) {
+      return false;
+    }
+    const npc = this.demoScene.npcManager.getNpc(npcId);
+    if (!npc) {
+      return false;
+    }
+
+    this.isInDialogue = true;
+    this._activeNpcId = npcId;
+    this.inputManager.setEnabled(false);
+    this.inputManager.exitPointerLock();
+
+    this.demoScene.npcManager.setTalkingNpc(npcId);
+    this.thirdPersonCamera.enterDialogueMode(
+      this.demoScene.character.root.position,
+      npc.root.position
+    );
+
+    const started = this.dialogueRunner.startDialogue(npcId);
+    if (!started) {
+      this._finishDialogueCleanup();
+      return false;
+    }
+    return true;
+  }
+
+  advanceDialogue() {
+    if (!this.isInDialogue) {
+      return;
+    }
+    this.dialogueRunner.advance();
+  }
+
+  selectDialogueChoice(index) {
+    if (!this.isInDialogue) {
+      return;
+    }
+    this.dialogueRunner.chooseOption(index);
+  }
+
+  closeDialogue() {
+    if (!this.isInDialogue) {
+      return;
+    }
+    this.dialogueRunner.close();
+  }
+
+  _finishDialogueCleanup() {
+    this.isInDialogue = false;
+    this._activeNpcId = null;
+    this.demoScene.npcManager.setTalkingNpc(null);
+    this.thirdPersonCamera.exitDialogueMode();
+    if (!this.isPaused) {
+      this.inputManager.setEnabled(true);
+    }
   }
 
   requestPointerLock() {
-    if (!this.isDestroyed && !this.isPaused) {
+    if (!this.isDestroyed && !this.isPaused && !this.isInDialogue) {
       this.inputManager.requestPointerLock();
     }
   }
@@ -194,13 +284,14 @@ export class GameEngine {
       return;
     }
     this.isPaused = false;
-    this.inputManager.setEnabled(true);
+    if (!this.isInDialogue) {
+      this.inputManager.setEnabled(true);
+    }
     const now = performance.now();
-    this._lastTickMs = now;
     this._lastRenderMs = now;
     this.perfMonitor.reset(now);
 
-    if (lockPointer) {
+    if (lockPointer && !this.isInDialogue) {
       this.inputManager.requestPointerLock();
     }
     if (typeof this._onPauseChange === 'function') {
@@ -246,6 +337,7 @@ export class GameEngine {
 
     window.removeEventListener('resize', this._onResizeBound);
 
+    this.dialogueRunner.dispose();
     this.inputManager.dispose();
     this.demoScene.dispose();
     this.lightingMood.dispose();

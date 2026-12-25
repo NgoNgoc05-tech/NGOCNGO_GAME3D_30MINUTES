@@ -114,4 +114,22 @@ export class PlayerController {
     // 4. Advance character procedural animation
     this.character.update(delta);
   }
+
+  /**
+   * Keeps Minh gently idle and oriented toward the active NPC during dialogue.
+   */
+  updateDialogueIdle(delta, npcPos) {
+    const charPos = this.character.root.position;
+    if (npcPos) {
+      const targetYaw = Math.atan2(-(npcPos.x - charPos.x), -(npcPos.z - charPos.z));
+      const deltaYaw = normalizeAngle(targetYaw - this.facingYaw);
+      const turnAlpha = 1 - Math.exp(-8 * delta);
+      this.facingYaw = normalizeAngle(this.facingYaw + deltaYaw * turnAlpha);
+      this.character.root.rotation.y = this.facingYaw;
+    }
+
+    this.character.setAnimState('idle');
+    this.character.update(delta);
+    this.thirdPersonCamera.update(delta, charPos, { dx: 0, dy: 0 }, false);
+  }
 }

@@ -65,8 +65,8 @@ export class CollisionWorld {
   /**
    * Register an interactable world point for E-key interaction.
    */
-  addInteractable({ id, label, description, x, y = 0, z, radius = 2.6 }) {
-    this.interactables.push({ id, label, description, x, y, z, radius });
+  addInteractable({ id, type = 'landmark', npcId = null, label, description, x, y = 0, z, radius = 2.6 }) {
+    this.interactables.push({ id, type, npcId, label, description, x, y, z, radius });
   }
 
   getGroundHeight(x, z) {
