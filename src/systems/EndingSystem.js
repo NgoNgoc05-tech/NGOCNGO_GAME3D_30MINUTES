@@ -69,13 +69,32 @@ const KEY_DECISION_NODE_IDS = new Set([
   'ch5_final_entry',
 ]);
 
+const MAJOR_MISTAKE_FLAGS = [
+  'ch2_joined_party',
+  'ch3_tried_quick_money',
+  'ch4_caved_to_pressure',
+];
+
+const AVOIDANCE_FLAGS = [
+  'lan_declined_study',
+  'huong_declined_help',
+  'ch2_solo_promise',
+  'ch2_dismissed_warning',
+  'ch3_hid_money_stress',
+  'ch3_refused_advisor',
+  'ch3_lingering_stress',
+  'ch4_went_alone',
+  'ch4_kept_secret',
+  'ch4_ended_shaken',
+  'ch5_lan_uncertain',
+  'ch5_avoided_plan',
+];
+
 const MISTAKE_FLAGS = [
   'tuan_agreed_hangout',
-  'ch2_joined_party',
+  ...MAJOR_MISTAKE_FLAGS,
   'ch2_dismissed_warning',
-  'ch3_tried_quick_money',
   'ch3_refused_advisor',
-  'ch4_caved_to_pressure',
   'ch4_kept_secret',
 ];
 
@@ -153,7 +172,9 @@ export function evaluateEnding(endingInput = {}) {
     STAT_ORDER.reduce((sum, key) => sum + stats[key], 0) / STAT_ORDER.length
   );
 
+  const madeMajorMistake = MAJOR_MISTAKE_FLAGS.some((flag) => flagSet.has(flag));
   const madeMistake = MISTAKE_FLAGS.some((flag) => flagSet.has(flag));
+  const avoidanceCount = AVOIDANCE_FLAGS.filter((flag) => flagSet.has(flag)).length;
   const tookRecoveryAction =
     RECOVERY_FLAGS.some((flag) => flagSet.has(flag)) || seekHelpCount >= 1;
   const choseLostFinal = flagSet.has('ch5_final_lost');
@@ -163,45 +184,54 @@ export function evaluateEnding(endingInput = {}) {
 
   let endingId = 'uncertain_future';
 
-  // 1. Lost direction: gave up at final crossroads or severely declined without seeking help
-  if (
-    choseLostFinal &&
-    (avgStat < 62 || stats.safety < 55 || stats.study < 55 || seekHelpCount === 0)
+  const majorRecoveryFlags = [
+    'ch3_stopped_with_lan',
+    'ch3_advisor_recovery_plan',
+    'ch4_safe_with_lan',
+    'ch4_advisor_safety_plan',
+    'ch5_chose_recovery',
+    'ch5_final_restart',
+  ];
+  const hasMajorRecoveryFlag = majorRecoveryFlags.some((flag) => flagSet.has(flag));
+  const strongRecovery = hasMajorRecoveryFlag && seekHelpCount >= 2;
+
+  // 1. Lost direction: gave up at final crossroads, or kept avoiding support with weak stats
+  if (choseLostFinal && (avgStat < 74 || avoidanceCount >= 2)) {
+    endingId = 'lost_direction';
+  } else if (
+    (avgStat < 56 || (stats.safety < 52 && stats.study < 54)) &&
+    avoidanceCount >= 2 &&
+    !choseRestartFinal
   ) {
     endingId = 'lost_direction';
   } else if (
-    (avgStat < 48 || (stats.safety < 45 && stats.study < 48)) &&
-    !tookRecoveryAction
-  ) {
-    endingId = 'lost_direction';
-  } else if (
-    // 2. Bright future: strong balanced foundation (reachable even after early mistakes if recovered well!)
-    avgStat >= 68 &&
-    stats.safety >= 65 &&
-    stats.study >= 60 &&
-    stats.health >= 55 &&
-    !choseLostFinal &&
-    (!choseUncertainFinal || avgStat >= 74)
-  ) {
-    endingId = 'bright_future';
-  } else if (
-    // 3. Second chance: stumbled earlier or stats dipped, yet chose to stop and seek help / restart
-    !choseLostFinal &&
-    ((madeMistake && tookRecoveryAction) ||
-      (choseRestartFinal && (seekHelpCount >= 1 || alternativeCount >= 1))) &&
-    (avgStat >= 45 || choseRestartFinal || chosePositiveFinal)
+    // 2. Second chance: made a major mistake earlier, then stopped & genuinely sought recovery
+    // Checked BEFORE bright_future so major mistakes are never treated as if they never happened.
+    madeMajorMistake &&
+    (strongRecovery || (choseRestartFinal && hasMajorRecoveryFlag)) &&
+    avgStat >= 42
   ) {
     endingId = 'second_chance';
   } else if (
-    // Strong average with positive finish also unlocks bright future if slightly under thresholds
-    chosePositiveFinal &&
-    avgStat >= 64 &&
-    stats.safety >= 60 &&
-    !madeMistake
+    madeMistake &&
+    choseRestartFinal &&
+    tookRecoveryAction &&
+    avgStat >= 42
+  ) {
+    endingId = 'second_chance';
+  } else if (
+    // 3. Bright future: consistently steady, strong stats, NO major mistake
+    !madeMajorMistake &&
+    !choseUncertainFinal &&
+    !choseLostFinal &&
+    avgStat >= 60 &&
+    stats.study >= 54 &&
+    stats.safety >= 56 &&
+    stats.health >= 50
   ) {
     endingId = 'bright_future';
   } else {
-    // 4. Uncertain future: mixed decisions & moderate stats
+    // 4. Uncertain future: mixed decisions, hesitation, or middling foundation
     endingId = 'uncertain_future';
   }
 

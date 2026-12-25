@@ -55,7 +55,7 @@ export const CHAPTER5_DIALOGUE_NODES = Object.freeze({
         next: 'ch5_tuan_fresh',
         setFlags: ['ch5_tuan_fresh_start'],
         clearFlags: ['ch5_tuan_new_path', 'ch5_tuan_seeks_advisor', 'ch5_tuan_distance'],
-        effects: { relationship: 8, safety: 6, health: 4 },
+        effects: { relationship: 5, safety: 3, health: 2 },
       },
       {
         type: 'PROPOSE_ALTERNATIVE',
@@ -63,7 +63,7 @@ export const CHAPTER5_DIALOGUE_NODES = Object.freeze({
         next: 'ch5_tuan_club',
         setFlags: ['ch5_tuan_new_path'],
         clearFlags: ['ch5_tuan_fresh_start', 'ch5_tuan_seeks_advisor', 'ch5_tuan_distance'],
-        effects: { relationship: 8, study: 6, safety: 5 },
+        effects: { relationship: 4, study: 3, safety: 3 },
       },
       {
         type: 'SEEK_HELP',
@@ -71,7 +71,7 @@ export const CHAPTER5_DIALOGUE_NODES = Object.freeze({
         next: 'ch5_tuan_advisor',
         setFlags: ['ch5_tuan_seeks_advisor'],
         clearFlags: ['ch5_tuan_fresh_start', 'ch5_tuan_new_path', 'ch5_tuan_distance'],
-        effects: { relationship: 6, safety: 8, health: 4 },
+        effects: { relationship: 3, safety: 5, health: 2 },
       },
       {
         type: 'REFUSE',
@@ -79,7 +79,7 @@ export const CHAPTER5_DIALOGUE_NODES = Object.freeze({
         next: 'ch5_tuan_keep_distance',
         setFlags: ['ch5_tuan_distance'],
         clearFlags: ['ch5_tuan_fresh_start', 'ch5_tuan_new_path', 'ch5_tuan_seeks_advisor'],
-        effects: { safety: 4, relationship: -4 },
+        effects: { safety: 2, relationship: -6, health: -2 },
       },
       {
         type: 'LEAVE',
@@ -160,7 +160,7 @@ export const CHAPTER5_DIALOGUE_NODES = Object.freeze({
         next: 'ch5_lan_agree',
         setFlags: ['ch5_lan_commit_study'],
         clearFlags: ['ch5_lan_restart_together', 'ch5_group_reformed', 'ch5_lan_uncertain'],
-        effects: { study: 8, relationship: 7 },
+        effects: { study: 5, relationship: 4 },
       },
       {
         type: 'SEEK_HELP',
@@ -168,7 +168,7 @@ export const CHAPTER5_DIALOGUE_NODES = Object.freeze({
         next: 'ch5_lan_restart',
         setFlags: ['ch5_lan_restart_together'],
         clearFlags: ['ch5_lan_commit_study', 'ch5_group_reformed', 'ch5_lan_uncertain'],
-        effects: { study: 6, relationship: 8, health: 5, safety: 5 },
+        effects: { study: 4, relationship: 5, health: 3, safety: 3 },
       },
       {
         type: 'PROPOSE_ALTERNATIVE',
@@ -176,7 +176,7 @@ export const CHAPTER5_DIALOGUE_NODES = Object.freeze({
         next: 'ch5_lan_reform',
         setFlags: ['ch5_group_reformed'],
         clearFlags: ['ch5_lan_commit_study', 'ch5_lan_restart_together', 'ch5_lan_uncertain'],
-        effects: { study: 6, relationship: 10, safety: 5 },
+        effects: { study: 3, relationship: 6, safety: 3 },
       },
       {
         type: 'REFUSE',
@@ -184,7 +184,7 @@ export const CHAPTER5_DIALOGUE_NODES = Object.freeze({
         next: 'ch5_lan_refuse',
         setFlags: ['ch5_lan_uncertain'],
         clearFlags: ['ch5_lan_commit_study', 'ch5_lan_restart_together', 'ch5_group_reformed'],
-        effects: { relationship: -4, study: -3 },
+        effects: { relationship: -6, study: -5, health: -3 },
       },
       {
         type: 'LEAVE',
@@ -270,7 +270,7 @@ export const CHAPTER5_DIALOGUE_NODES = Object.freeze({
         next: 'ch5_huong_recovery',
         setFlags: ['ch5_chose_recovery'],
         clearFlags: ['ch5_clear_goal', 'ch5_needs_time', 'ch5_avoided_plan'],
-        effects: { study: 8, safety: 8, health: 6, finance: 5 },
+        effects: { study: 4, safety: 5, health: 4, finance: 3 },
       },
       {
         type: 'AGREE',
@@ -278,7 +278,7 @@ export const CHAPTER5_DIALOGUE_NODES = Object.freeze({
         next: 'ch5_huong_goal',
         setFlags: ['ch5_clear_goal'],
         clearFlags: ['ch5_chose_recovery', 'ch5_needs_time', 'ch5_avoided_plan'],
-        effects: { study: 9, finance: 7, safety: 5 },
+        effects: { study: 5, finance: 4, safety: 3 },
       },
       {
         type: 'PROPOSE_ALTERNATIVE',
@@ -286,7 +286,7 @@ export const CHAPTER5_DIALOGUE_NODES = Object.freeze({
         next: 'ch5_huong_time',
         setFlags: ['ch5_needs_time'],
         clearFlags: ['ch5_chose_recovery', 'ch5_clear_goal', 'ch5_avoided_plan'],
-        effects: { health: 3, study: 2 },
+        effects: { health: 2, study: 1, safety: 1 },
       },
       {
         type: 'REFUSE',
@@ -294,7 +294,7 @@ export const CHAPTER5_DIALOGUE_NODES = Object.freeze({
         next: 'ch5_huong_avoid',
         setFlags: ['ch5_avoided_plan'],
         clearFlags: ['ch5_chose_recovery', 'ch5_clear_goal', 'ch5_needs_time'],
-        effects: { study: -6, safety: -6, health: -4 },
+        effects: { study: -9, safety: -9, health: -6, finance: -3 },
       },
       {
         type: 'LEAVE',
@@ -350,7 +350,7 @@ export const CHAPTER5_DIALOGUE_NODES = Object.freeze({
         next: 'ch5_final_close_positive',
         setFlags: ['ch5_final_positive'],
         clearFlags: ['ch5_final_restart', 'ch5_final_uncertain', 'ch5_final_lost'],
-        effects: { study: 6, safety: 6, health: 4 },
+        effects: { study: 4, safety: 4, health: 2 },
       },
       {
         type: 'SEEK_HELP',
@@ -358,7 +358,7 @@ export const CHAPTER5_DIALOGUE_NODES = Object.freeze({
         next: 'ch5_final_close_restart',
         setFlags: ['ch5_final_restart'],
         clearFlags: ['ch5_final_positive', 'ch5_final_uncertain', 'ch5_final_lost'],
-        effects: { safety: 8, relationship: 5, health: 5 },
+        effects: { safety: 5, relationship: 3, health: 3 },
       },
       {
         type: 'PROPOSE_ALTERNATIVE',
@@ -366,7 +366,7 @@ export const CHAPTER5_DIALOGUE_NODES = Object.freeze({
         next: 'ch5_final_close_uncertain',
         setFlags: ['ch5_final_uncertain'],
         clearFlags: ['ch5_final_positive', 'ch5_final_restart', 'ch5_final_lost'],
-        effects: { safety: 3, health: 2 },
+        effects: { safety: 1, health: 1 },
       },
       {
         type: 'REFUSE',
@@ -374,7 +374,7 @@ export const CHAPTER5_DIALOGUE_NODES = Object.freeze({
         next: 'ch5_final_close_lost',
         setFlags: ['ch5_final_lost'],
         clearFlags: ['ch5_final_positive', 'ch5_final_restart', 'ch5_final_uncertain'],
-        effects: { study: -6, safety: -6, health: -4 },
+        effects: { study: -10, safety: -10, health: -7, relationship: -4 },
       },
       {
         type: 'LEAVE',

@@ -65,7 +65,7 @@ export const CHAPTER2_DIALOGUE_NODES = Object.freeze({
         next: 'ch2_tuan_agree',
         setFlags: ['ch2_joined_party'],
         clearFlags: ['ch2_balanced_hangout', 'ch2_skipped_party', 'ch2_honest_with_tuan'],
-        effects: { relationship: 8, study: -10, finance: -8, health: -6, safety: -4 },
+        effects: { relationship: 5, study: -12, finance: -10, health: -8, safety: -6 },
       },
       {
         type: 'PROPOSE_ALTERNATIVE',
@@ -73,7 +73,7 @@ export const CHAPTER2_DIALOGUE_NODES = Object.freeze({
         next: 'ch2_tuan_alternative',
         setFlags: ['ch2_balanced_hangout'],
         clearFlags: ['ch2_joined_party', 'ch2_skipped_party', 'ch2_honest_with_tuan'],
-        effects: { study: 4, relationship: 7, finance: -3, safety: 4 },
+        effects: { study: 3, relationship: 4, finance: -3, safety: 2 },
       },
       {
         type: 'REFUSE',
@@ -81,7 +81,7 @@ export const CHAPTER2_DIALOGUE_NODES = Object.freeze({
         next: 'ch2_tuan_refuse',
         setFlags: ['ch2_skipped_party'],
         clearFlags: ['ch2_joined_party', 'ch2_balanced_hangout', 'ch2_honest_with_tuan'],
-        effects: { study: 9, health: 3, safety: 5, relationship: -3 },
+        effects: { study: 6, health: 2, safety: 3, relationship: -4 },
       },
       {
         type: 'SEEK_HELP',
@@ -89,7 +89,7 @@ export const CHAPTER2_DIALOGUE_NODES = Object.freeze({
         next: 'ch2_tuan_honest',
         setFlags: ['ch2_honest_with_tuan'],
         clearFlags: ['ch2_joined_party', 'ch2_balanced_hangout', 'ch2_skipped_party'],
-        effects: { study: 3, relationship: 5, safety: 6 },
+        effects: { study: 2, relationship: 3, safety: 4 },
       },
       {
         type: 'LEAVE',
@@ -169,7 +169,7 @@ export const CHAPTER2_DIALOGUE_NODES = Object.freeze({
         next: 'ch2_lan_agree',
         setFlags: ['ch2_group_work_done'],
         clearFlags: ['ch2_asked_lan_support', 'ch2_shared_plan', 'ch2_solo_promise'],
-        effects: { study: 10, relationship: 7 },
+        effects: { study: 6, relationship: 4 },
       },
       {
         type: 'SEEK_HELP',
@@ -177,7 +177,7 @@ export const CHAPTER2_DIALOGUE_NODES = Object.freeze({
         next: 'ch2_lan_help',
         setFlags: ['ch2_asked_lan_support'],
         clearFlags: ['ch2_group_work_done', 'ch2_shared_plan', 'ch2_solo_promise'],
-        effects: { study: 5, relationship: 9, safety: 6, health: 3 },
+        effects: { study: 3, relationship: 5, safety: 4, health: 2 },
       },
       {
         type: 'PROPOSE_ALTERNATIVE',
@@ -185,7 +185,7 @@ export const CHAPTER2_DIALOGUE_NODES = Object.freeze({
         next: 'ch2_lan_alternative',
         setFlags: ['ch2_shared_plan'],
         clearFlags: ['ch2_group_work_done', 'ch2_asked_lan_support', 'ch2_solo_promise'],
-        effects: { study: 7, relationship: 8 },
+        effects: { study: 4, relationship: 5 },
       },
       {
         type: 'REFUSE',
@@ -193,7 +193,7 @@ export const CHAPTER2_DIALOGUE_NODES = Object.freeze({
         next: 'ch2_lan_refuse',
         setFlags: ['ch2_solo_promise'],
         clearFlags: ['ch2_group_work_done', 'ch2_asked_lan_support', 'ch2_shared_plan'],
-        effects: { study: -3, relationship: -4 },
+        effects: { study: -6, relationship: -6, health: -3 },
       },
       {
         type: 'LEAVE',
@@ -269,7 +269,7 @@ export const CHAPTER2_DIALOGUE_NODES = Object.freeze({
         next: 'ch2_huong_help',
         setFlags: ['ch2_got_balance_plan'],
         clearFlags: ['ch2_tracked_budget', 'ch2_joined_healthy_club', 'ch2_dismissed_warning'],
-        effects: { study: 6, health: 6, safety: 8, finance: 4 },
+        effects: { study: 3, health: 3, safety: 4, finance: 2 },
       },
       {
         type: 'AGREE',
@@ -277,7 +277,7 @@ export const CHAPTER2_DIALOGUE_NODES = Object.freeze({
         next: 'ch2_huong_agree',
         setFlags: ['ch2_tracked_budget'],
         clearFlags: ['ch2_got_balance_plan', 'ch2_joined_healthy_club', 'ch2_dismissed_warning'],
-        effects: { study: 5, finance: 7, safety: 5 },
+        effects: { study: 3, finance: 5, safety: 3 },
       },
       {
         type: 'PROPOSE_ALTERNATIVE',
@@ -285,7 +285,7 @@ export const CHAPTER2_DIALOGUE_NODES = Object.freeze({
         next: 'ch2_huong_alternative',
         setFlags: ['ch2_joined_healthy_club'],
         clearFlags: ['ch2_got_balance_plan', 'ch2_tracked_budget', 'ch2_dismissed_warning'],
-        effects: { relationship: 8, health: 7, study: 4, safety: 6 },
+        effects: { relationship: 4, health: 4, study: 2, safety: 3 },
       },
       {
         type: 'REFUSE',
@@ -293,7 +293,7 @@ export const CHAPTER2_DIALOGUE_NODES = Object.freeze({
         next: 'ch2_huong_refuse',
         setFlags: ['ch2_dismissed_warning'],
         clearFlags: ['ch2_got_balance_plan', 'ch2_tracked_budget', 'ch2_joined_healthy_club'],
-        effects: { safety: -3, finance: -2 },
+        effects: { safety: -7, finance: -6, study: -4 },
       },
       {
         type: 'LEAVE',
@@ -349,7 +349,7 @@ export const CHAPTER2_DIALOGUE_NODES = Object.freeze({
         next: 'ch2_wrap_steady_reply',
         setFlags: ['ch2_wrap_steady'],
         clearFlags: ['ch2_wrap_strained'],
-        effects: { safety: 5, relationship: 4 },
+        effects: { safety: 3, relationship: 2 },
       },
       {
         type: 'SEEK_HELP',
@@ -357,7 +357,7 @@ export const CHAPTER2_DIALOGUE_NODES = Object.freeze({
         next: 'ch2_wrap_steady_reply',
         setFlags: ['ch2_wrap_steady'],
         clearFlags: ['ch2_wrap_strained'],
-        effects: { safety: 6, study: 2, relationship: 4 },
+        effects: { safety: 4, study: 1, relationship: 2 },
       },
       {
         type: 'AGREE',
@@ -365,7 +365,7 @@ export const CHAPTER2_DIALOGUE_NODES = Object.freeze({
         next: 'ch2_wrap_strained_reply',
         setFlags: ['ch2_wrap_strained'],
         clearFlags: ['ch2_wrap_steady'],
-        effects: { safety: -3, finance: -2 },
+        effects: { safety: -6, finance: -5 },
       },
       {
         type: 'REFUSE',
@@ -373,7 +373,7 @@ export const CHAPTER2_DIALOGUE_NODES = Object.freeze({
         next: 'ch2_wrap_strained_reply',
         setFlags: ['ch2_wrap_strained'],
         clearFlags: ['ch2_wrap_steady'],
-        effects: { health: 3 },
+        effects: { health: 2, relationship: -3, study: -2 },
       },
       {
         type: 'LEAVE',

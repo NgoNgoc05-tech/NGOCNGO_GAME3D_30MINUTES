@@ -65,7 +65,7 @@ export const CHAPTER3_DIALOGUE_NODES = Object.freeze({
         next: 'ch3_tuan_agree',
         setFlags: ['ch3_tried_quick_money'],
         clearFlags: ['ch3_refused_trap', 'ch3_suggested_real_job', 'ch3_asked_warning_signs'],
-        effects: { finance: -16, safety: -14, health: -6, relationship: 2 },
+        effects: { finance: -18, safety: -16, health: -8, relationship: 1 },
       },
       {
         type: 'REFUSE',
@@ -73,7 +73,7 @@ export const CHAPTER3_DIALOGUE_NODES = Object.freeze({
         next: 'ch3_tuan_refuse',
         setFlags: ['ch3_refused_trap'],
         clearFlags: ['ch3_tried_quick_money', 'ch3_suggested_real_job', 'ch3_asked_warning_signs'],
-        effects: { safety: 10, finance: 2, study: 4, relationship: -2 },
+        effects: { safety: 6, finance: 2, study: 2, relationship: -3 },
       },
       {
         type: 'PROPOSE_ALTERNATIVE',
@@ -81,7 +81,7 @@ export const CHAPTER3_DIALOGUE_NODES = Object.freeze({
         next: 'ch3_tuan_alternative',
         setFlags: ['ch3_suggested_real_job'],
         clearFlags: ['ch3_tried_quick_money', 'ch3_refused_trap', 'ch3_asked_warning_signs'],
-        effects: { safety: 7, finance: 5, relationship: 6, study: 3 },
+        effects: { safety: 4, finance: 4, relationship: 3, study: 2 },
       },
       {
         type: 'SEEK_HELP',
@@ -89,7 +89,7 @@ export const CHAPTER3_DIALOGUE_NODES = Object.freeze({
         next: 'ch3_tuan_seek_help',
         setFlags: ['ch3_asked_warning_signs'],
         clearFlags: ['ch3_tried_quick_money', 'ch3_refused_trap', 'ch3_suggested_real_job'],
-        effects: { safety: 8, health: 4, relationship: 3 },
+        effects: { safety: 5, health: 2, relationship: 2 },
       },
       {
         type: 'LEAVE',
@@ -165,7 +165,7 @@ export const CHAPTER3_DIALOGUE_NODES = Object.freeze({
         next: 'ch3_lan_stop_help',
         setFlags: ['ch3_stopped_with_lan'],
         clearFlags: ['ch3_budget_with_lan', 'ch3_healthy_plan_group', 'ch3_hid_money_stress'],
-        effects: { safety: 10, health: 5, relationship: 9, finance: 3 },
+        effects: { safety: 7, health: 4, relationship: 5, finance: 2 },
       },
       {
         type: 'AGREE',
@@ -173,7 +173,7 @@ export const CHAPTER3_DIALOGUE_NODES = Object.freeze({
         next: 'ch3_lan_budget',
         setFlags: ['ch3_budget_with_lan'],
         clearFlags: ['ch3_stopped_with_lan', 'ch3_healthy_plan_group', 'ch3_hid_money_stress'],
-        effects: { finance: 7, study: 4, relationship: 6, safety: 5 },
+        effects: { finance: 5, study: 2, relationship: 3, safety: 3 },
       },
       {
         type: 'PROPOSE_ALTERNATIVE',
@@ -181,7 +181,7 @@ export const CHAPTER3_DIALOGUE_NODES = Object.freeze({
         next: 'ch3_lan_group_plan',
         setFlags: ['ch3_healthy_plan_group'],
         clearFlags: ['ch3_stopped_with_lan', 'ch3_budget_with_lan', 'ch3_hid_money_stress'],
-        effects: { relationship: 8, finance: 5, safety: 7 },
+        effects: { relationship: 5, finance: 3, safety: 4 },
       },
       {
         type: 'REFUSE',
@@ -189,7 +189,7 @@ export const CHAPTER3_DIALOGUE_NODES = Object.freeze({
         next: 'ch3_lan_refuse',
         setFlags: ['ch3_hid_money_stress'],
         clearFlags: ['ch3_stopped_with_lan', 'ch3_budget_with_lan', 'ch3_healthy_plan_group'],
-        effects: { health: -5, safety: -4, relationship: -3 },
+        effects: { health: -8, safety: -7, relationship: -5 },
       },
       {
         type: 'LEAVE',
@@ -265,7 +265,7 @@ export const CHAPTER3_DIALOGUE_NODES = Object.freeze({
         next: 'ch3_huong_recovery',
         setFlags: ['ch3_advisor_recovery_plan'],
         clearFlags: ['ch3_official_support', 'ch3_warned_friends', 'ch3_refused_advisor'],
-        effects: { safety: 12, finance: 8, health: 6, study: 5 },
+        effects: { safety: 8, finance: 6, health: 4, study: 3 },
       },
       {
         type: 'AGREE',
@@ -273,7 +273,7 @@ export const CHAPTER3_DIALOGUE_NODES = Object.freeze({
         next: 'ch3_huong_official',
         setFlags: ['ch3_official_support'],
         clearFlags: ['ch3_advisor_recovery_plan', 'ch3_warned_friends', 'ch3_refused_advisor'],
-        effects: { finance: 9, study: 5, safety: 6 },
+        effects: { finance: 6, study: 3, safety: 4 },
       },
       {
         type: 'PROPOSE_ALTERNATIVE',
@@ -281,7 +281,7 @@ export const CHAPTER3_DIALOGUE_NODES = Object.freeze({
         next: 'ch3_huong_warn',
         setFlags: ['ch3_warned_friends'],
         clearFlags: ['ch3_advisor_recovery_plan', 'ch3_official_support', 'ch3_refused_advisor'],
-        effects: { relationship: 7, safety: 9, study: 4 },
+        effects: { relationship: 4, safety: 5, study: 2 },
       },
       {
         type: 'REFUSE',
@@ -289,7 +289,7 @@ export const CHAPTER3_DIALOGUE_NODES = Object.freeze({
         next: 'ch3_huong_refuse',
         setFlags: ['ch3_refused_advisor'],
         clearFlags: ['ch3_advisor_recovery_plan', 'ch3_official_support', 'ch3_warned_friends'],
-        effects: { safety: -4, health: -3 },
+        effects: { safety: -8, health: -6, finance: -4 },
       },
       {
         type: 'LEAVE',
@@ -345,7 +345,7 @@ export const CHAPTER3_DIALOGUE_NODES = Object.freeze({
         next: 'ch3_wrap_pull_out',
         setFlags: ['ch3_pulled_tuan_out'],
         clearFlags: ['ch3_lingering_stress'],
-        effects: { safety: 8, relationship: 8, health: 4 },
+        effects: { safety: 5, relationship: 5, health: 2 },
       },
       {
         type: 'PROPOSE_ALTERNATIVE',
@@ -353,7 +353,7 @@ export const CHAPTER3_DIALOGUE_NODES = Object.freeze({
         next: 'ch3_wrap_pull_out',
         setFlags: ['ch3_pulled_tuan_out'],
         clearFlags: ['ch3_lingering_stress'],
-        effects: { safety: 7, finance: 5, relationship: 6 },
+        effects: { safety: 4, finance: 3, relationship: 3 },
       },
       {
         type: 'REFUSE',
@@ -361,7 +361,7 @@ export const CHAPTER3_DIALOGUE_NODES = Object.freeze({
         next: 'ch3_wrap_stress',
         setFlags: ['ch3_lingering_stress'],
         clearFlags: ['ch3_pulled_tuan_out'],
-        effects: { health: -6, safety: -5 },
+        effects: { health: -9, safety: -8, study: -3 },
       },
       {
         type: 'AGREE',
@@ -369,7 +369,7 @@ export const CHAPTER3_DIALOGUE_NODES = Object.freeze({
         next: 'ch3_wrap_stress',
         setFlags: ['ch3_lingering_stress'],
         clearFlags: ['ch3_pulled_tuan_out'],
-        effects: { safety: -8, health: -4 },
+        effects: { safety: -11, health: -6, finance: -4 },
       },
       {
         type: 'LEAVE',

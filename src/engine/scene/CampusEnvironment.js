@@ -711,7 +711,7 @@ export class CampusEnvironment {
     world.addInteractable({
       id: 'signpost',
       label: 'Xem Biển chỉ dẫn khuôn viên',
-      description: 'Hướng dẫn lối đi tới Giảng đường A, Khu tự học và Phòng Cố vấn sinh viên.',
+      description: '↑ Giảng đường A (đi thẳng kẻo lạc). ← Khu tự học (nơi vở sạch hơn giấc mơ). → Phòng Cố vấn (cứu cánh hợp pháp). Minh nghĩ: "Lúc đi lạc mới thấy tấm biển này đáng giá hơn Google Maps!"',
       x: -4.3,
       z: 4.3,
       radius: 2.7,
@@ -719,7 +719,7 @@ export class CampusEnvironment {
     world.addInteractable({
       id: 'hall_entrance',
       label: 'Kiểm tra cửa Giảng đường Trung tâm',
-      description: 'Khu giảng đường chính nơi diễn ra các buổi học năm nhất. Cô Hương đang đứng ngay trước sảnh để hỗ trợ sinh viên.',
+      description: 'Khu giảng đường chính nơi diễn ra các buổi học năm nhất. Cô Hương đang đứng ngay trước sảnh. (Sáng nay ngủ quên, Minh đã lập kỷ lục chạy từ ký túc xá tới đây trong 4 phút rưỡi.)',
       x: 0,
       z: -13.6,
       radius: 2.8,
@@ -727,7 +727,7 @@ export class CampusEnvironment {
     world.addInteractable({
       id: 'plaza_bench',
       label: 'Nghỉ chân bên Ghế đá sân trường',
-      description: 'Góc sân trường thoáng mát dưới tán cây — điểm hẹn quen thuộc giữa các tiết học.',
+      description: 'Góc hóng gió chuẩn sinh viên. Minh vừa mở ví thấy còn đúng 12 nghìn lẻ — thì mẹ gọi tới hỏi: "Con ăn uống đầy đủ chưa?". Minh: "Dạ rồi mẹ… no bằng niềm tin ạ!"',
       x: 5.6,
       z: 2.0,
       radius: 2.5,

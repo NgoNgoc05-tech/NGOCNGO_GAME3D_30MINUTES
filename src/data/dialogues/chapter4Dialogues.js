@@ -65,7 +65,7 @@ export const CHAPTER4_DIALOGUE_NODES = Object.freeze({
         next: 'ch4_tuan_refuse',
         setFlags: ['ch4_refused_substance'],
         clearFlags: ['ch4_left_safely', 'ch4_called_help_early', 'ch4_caved_to_pressure'],
-        effects: { safety: 12, health: 6, study: 3, relationship: -2 },
+        effects: { safety: 7, health: 4, study: 2, relationship: -3 },
       },
       {
         type: 'PROPOSE_ALTERNATIVE',
@@ -73,7 +73,7 @@ export const CHAPTER4_DIALOGUE_NODES = Object.freeze({
         next: 'ch4_tuan_leave_safe',
         setFlags: ['ch4_left_safely'],
         clearFlags: ['ch4_refused_substance', 'ch4_called_help_early', 'ch4_caved_to_pressure'],
-        effects: { safety: 10, health: 5, relationship: 6 },
+        effects: { safety: 6, health: 3, relationship: 3 },
       },
       {
         type: 'SEEK_HELP',
@@ -81,7 +81,7 @@ export const CHAPTER4_DIALOGUE_NODES = Object.freeze({
         next: 'ch4_tuan_call_help',
         setFlags: ['ch4_called_help_early'],
         clearFlags: ['ch4_refused_substance', 'ch4_left_safely', 'ch4_caved_to_pressure'],
-        effects: { safety: 12, health: 4, relationship: 5 },
+        effects: { safety: 7, health: 3, relationship: 3 },
       },
       {
         type: 'AGREE',
@@ -89,7 +89,7 @@ export const CHAPTER4_DIALOGUE_NODES = Object.freeze({
         next: 'ch4_tuan_caved',
         setFlags: ['ch4_caved_to_pressure'],
         clearFlags: ['ch4_refused_substance', 'ch4_left_safely', 'ch4_called_help_early'],
-        effects: { health: -16, safety: -16, study: -6, relationship: 2 },
+        effects: { health: -18, safety: -18, study: -9, relationship: 1 },
       },
       {
         type: 'LEAVE',
@@ -169,7 +169,7 @@ export const CHAPTER4_DIALOGUE_NODES = Object.freeze({
         next: 'ch4_lan_safe',
         setFlags: ['ch4_safe_with_lan'],
         clearFlags: ['ch4_headed_home_safe', 'ch4_protected_both', 'ch4_went_alone'],
-        effects: { safety: 12, health: 9, relationship: 9 },
+        effects: { safety: 7, health: 6, relationship: 5 },
       },
       {
         type: 'AGREE',
@@ -177,7 +177,7 @@ export const CHAPTER4_DIALOGUE_NODES = Object.freeze({
         next: 'ch4_lan_home',
         setFlags: ['ch4_headed_home_safe'],
         clearFlags: ['ch4_safe_with_lan', 'ch4_protected_both', 'ch4_went_alone'],
-        effects: { safety: 9, health: 7, relationship: 6 },
+        effects: { safety: 5, health: 4, relationship: 3 },
       },
       {
         type: 'PROPOSE_ALTERNATIVE',
@@ -185,7 +185,7 @@ export const CHAPTER4_DIALOGUE_NODES = Object.freeze({
         next: 'ch4_lan_both',
         setFlags: ['ch4_protected_both'],
         clearFlags: ['ch4_safe_with_lan', 'ch4_headed_home_safe', 'ch4_went_alone'],
-        effects: { safety: 10, relationship: 9, health: 5 },
+        effects: { safety: 6, relationship: 5, health: 3 },
       },
       {
         type: 'REFUSE',
@@ -193,7 +193,7 @@ export const CHAPTER4_DIALOGUE_NODES = Object.freeze({
         next: 'ch4_lan_alone',
         setFlags: ['ch4_went_alone'],
         clearFlags: ['ch4_safe_with_lan', 'ch4_headed_home_safe', 'ch4_protected_both'],
-        effects: { safety: -6, health: -5, relationship: -3 },
+        effects: { safety: -9, health: -8, relationship: -5 },
       },
       {
         type: 'LEAVE',
@@ -269,7 +269,7 @@ export const CHAPTER4_DIALOGUE_NODES = Object.freeze({
         next: 'ch4_huong_safety',
         setFlags: ['ch4_advisor_safety_plan'],
         clearFlags: ['ch4_ready_to_reflect', 'ch4_boundary_pledge', 'ch4_kept_secret'],
-        effects: { safety: 12, health: 9, study: 4 },
+        effects: { safety: 7, health: 6, study: 2 },
       },
       {
         type: 'AGREE',
@@ -277,7 +277,7 @@ export const CHAPTER4_DIALOGUE_NODES = Object.freeze({
         next: 'ch4_huong_reflect',
         setFlags: ['ch4_ready_to_reflect'],
         clearFlags: ['ch4_advisor_safety_plan', 'ch4_boundary_pledge', 'ch4_kept_secret'],
-        effects: { health: 6, safety: 7, study: 5 },
+        effects: { health: 4, safety: 4, study: 3 },
       },
       {
         type: 'PROPOSE_ALTERNATIVE',
@@ -285,7 +285,7 @@ export const CHAPTER4_DIALOGUE_NODES = Object.freeze({
         next: 'ch4_huong_boundary',
         setFlags: ['ch4_boundary_pledge'],
         clearFlags: ['ch4_advisor_safety_plan', 'ch4_ready_to_reflect', 'ch4_kept_secret'],
-        effects: { safety: 9, relationship: 6, study: 5 },
+        effects: { safety: 5, relationship: 3, study: 3 },
       },
       {
         type: 'REFUSE',
@@ -293,7 +293,7 @@ export const CHAPTER4_DIALOGUE_NODES = Object.freeze({
         next: 'ch4_huong_secret',
         setFlags: ['ch4_kept_secret'],
         clearFlags: ['ch4_advisor_safety_plan', 'ch4_ready_to_reflect', 'ch4_boundary_pledge'],
-        effects: { safety: -6, health: -4, study: -3 },
+        effects: { safety: -9, health: -7, study: -6 },
       },
       {
         type: 'LEAVE',
@@ -349,7 +349,7 @@ export const CHAPTER4_DIALOGUE_NODES = Object.freeze({
         next: 'ch4_wrap_safe',
         setFlags: ['ch4_ended_safely'],
         clearFlags: ['ch4_ended_shaken'],
-        effects: { safety: 8, health: 6, relationship: 6 },
+        effects: { safety: 5, health: 4, relationship: 3 },
       },
       {
         type: 'PROPOSE_ALTERNATIVE',
@@ -357,7 +357,7 @@ export const CHAPTER4_DIALOGUE_NODES = Object.freeze({
         next: 'ch4_wrap_safe',
         setFlags: ['ch4_ended_safely'],
         clearFlags: ['ch4_ended_shaken'],
-        effects: { safety: 7, health: 5, relationship: 7 },
+        effects: { safety: 4, health: 3, relationship: 4 },
       },
       {
         type: 'AGREE',
@@ -365,7 +365,7 @@ export const CHAPTER4_DIALOGUE_NODES = Object.freeze({
         next: 'ch4_wrap_shaken',
         setFlags: ['ch4_ended_shaken'],
         clearFlags: ['ch4_ended_safely'],
-        effects: { health: 2, safety: -3 },
+        effects: { health: -2, safety: -6, study: -3 },
       },
       {
         type: 'REFUSE',
@@ -373,7 +373,7 @@ export const CHAPTER4_DIALOGUE_NODES = Object.freeze({
         next: 'ch4_wrap_shaken',
         setFlags: ['ch4_ended_shaken'],
         clearFlags: ['ch4_ended_safely'],
-        effects: { relationship: -4, safety: -3 },
+        effects: { relationship: -6, safety: -6, health: -3 },
       },
       {
         type: 'LEAVE',
