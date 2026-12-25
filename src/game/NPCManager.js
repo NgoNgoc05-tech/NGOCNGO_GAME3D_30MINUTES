@@ -1,46 +1,84 @@
 import { CHARACTERS } from '../data/characters.js';
 import { NPCCharacter } from '../engine/scene/NPCCharacter.js';
 
-const CAMPUS_NPC_IDS = ['tuan', 'lan', 'co_huong'];
+const COLLISION_OWNER = 'npc_manager';
 
 /**
- * Manages active campus NPCs (Tuấn, Lan, Cô Hương), their colliders,
- * interactable trigger zones, and talking/look-at updates.
+ * Manages NPCs dynamically from chapter definitions.
+ * Supports loading and cleanly unloading NPC meshes, colliders, and trigger points.
  */
 export class NPCManager {
   constructor(parentGroup, collisionWorld) {
+    this.parentGroup = parentGroup;
+    this.collisionWorld = collisionWorld;
     this.npcs = new Map();
     this.activeTalkingId = null;
+  }
 
-    for (const id of CAMPUS_NPC_IDS) {
-      const config = CHARACTERS[id];
-      if (!config) {
+  loadNpcs(npcPlacements = []) {
+    this.clearNpcs();
+
+    if (!Array.isArray(npcPlacements)) {
+      return;
+    }
+
+    for (const placement of npcPlacements) {
+      if (!placement || typeof placement.id !== 'string') {
         continue;
       }
-      const npc = new NPCCharacter(parentGroup, config);
-      this.npcs.set(id, npc);
+      const baseConfig = CHARACTERS[placement.id];
+      if (!baseConfig) {
+        continue;
+      }
 
-      if (collisionWorld) {
-        collisionWorld.addCenteredBox(
-          config.spawn.x,
-          config.spawn.z,
+      const mergedConfig = {
+        ...baseConfig,
+        spawn: placement.spawn || baseConfig.spawn,
+        facingYaw:
+          typeof placement.facingYaw === 'number'
+            ? placement.facingYaw
+            : baseConfig.facingYaw,
+      };
+
+      const npc = new NPCCharacter(this.parentGroup, mergedConfig);
+      this.npcs.set(mergedConfig.id, npc);
+
+      if (this.collisionWorld && mergedConfig.spawn) {
+        this.collisionWorld.addCenteredBox(
+          mergedConfig.spawn.x,
+          mergedConfig.spawn.z,
           0.62,
           0.62,
           1.75,
-          true
+          true,
+          COLLISION_OWNER
         );
-        collisionWorld.addInteractable({
-          id: `npc_${id}`,
+        this.collisionWorld.addInteractable({
+          id: `npc_${mergedConfig.id}`,
           type: 'npc',
-          npcId: id,
-          label: `Trò chuyện với ${config.name}`,
-          description: config.role,
-          x: config.spawn.x,
-          y: config.spawn.y,
-          z: config.spawn.z,
+          npcId: mergedConfig.id,
+          label: `Trò chuyện với ${mergedConfig.name}`,
+          description: mergedConfig.role,
+          x: mergedConfig.spawn.x,
+          y: mergedConfig.spawn.y,
+          z: mergedConfig.spawn.z,
           radius: 3.1,
+          owner: COLLISION_OWNER,
         });
       }
+    }
+  }
+
+  clearNpcs() {
+    for (const npc of this.npcs.values()) {
+      this.parentGroup.remove(npc.root);
+      npc.dispose();
+    }
+    this.npcs.clear();
+    this.activeTalkingId = null;
+
+    if (this.collisionWorld && typeof this.collisionWorld.removeByOwner === 'function') {
+      this.collisionWorld.removeByOwner(COLLISION_OWNER);
     }
   }
 
@@ -62,10 +100,6 @@ export class NPCManager {
   }
 
   dispose() {
-    for (const npc of this.npcs.values()) {
-      npc.dispose();
-    }
-    this.npcs.clear();
-    this.activeTalkingId = null;
+    this.clearNpcs();
   }
 }

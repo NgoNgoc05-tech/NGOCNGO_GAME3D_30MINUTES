@@ -2,10 +2,22 @@
   <div class="game-viewport">
     <div class="game-frame">
       <canvas ref="canvasRef" class="game-canvas" />
+
+      <StartScreen
+        v-if="isOnTitleScreen"
+        :save-info="saveInfo"
+        :mood-presets="MOOD_PRESETS"
+        @new-game="handleNewGame"
+        @continue-game="handleContinueGame"
+      />
+
       <MilestoneHud
+        v-if="!isOnTitleScreen"
         :stats="perfStats"
         :mood-presets="MOOD_PRESETS"
         :current-mood="currentMood"
+        :current-chapter="currentChapter"
+        :quests="questState"
         :target-fps="targetFps"
         :is-paused="isPaused"
         :is-pointer-locked="isPointerLocked"
@@ -19,12 +31,20 @@
         @toggle-pause="handleTogglePause"
         @lock-pointer="handleLockPointer"
       />
+
       <DialogueOverlay
-        v-if="!isPaused && activeDialogue"
+        v-if="!isOnTitleScreen && !isPaused && activeDialogue"
         :dialogue="activeDialogue"
         @advance="handleAdvanceDialogue"
         @select-choice="handleSelectChoice"
         @close="handleCloseDialogue"
+      />
+
+      <ChapterTransition
+        v-if="!isOnTitleScreen"
+        :transition="chapterTransition"
+        @dismiss="handleDismissTransition"
+        @next-chapter="handleNextChapter"
       />
     </div>
   </div>
@@ -34,6 +54,8 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import DialogueOverlay from '../components/dialogue/DialogueOverlay.vue';
 import MilestoneHud from '../components/hud/MilestoneHud.vue';
+import ChapterTransition from '../components/menus/ChapterTransition.vue';
+import StartScreen from '../components/menus/StartScreen.vue';
 import { GameEngine } from '../engine/GameEngine.js';
 import { MOOD_PRESETS, RENDER_CONFIG } from '../engine/constants.js';
 
@@ -41,10 +63,15 @@ import { MOOD_PRESETS, RENDER_CONFIG } from '../engine/constants.js';
 let engineInstance = null;
 let noticeTimerId = null;
 let feedbackTimerId = null;
+let transitionTimerId = null;
 
 const canvasRef = ref(null);
 const currentMood = ref('morningCampus');
+const currentChapter = ref(null);
+const questState = ref(null);
+const chapterTransition = ref(null);
 const targetFps = ref(RENDER_CONFIG.targetFps);
+const isOnTitleScreen = ref(true);
 const isPaused = ref(false);
 const isPointerLocked = ref(false);
 const showDebugHud = ref(false);
@@ -52,6 +79,12 @@ const nearbyInteractable = ref(null);
 const interactionNotice = ref(null);
 const activeDialogue = ref(null);
 const choiceFeedback = ref(null);
+const saveInfo = ref({
+  hasSave: false,
+  savedAt: null,
+  currentChapter: null,
+  choiceCount: 0,
+});
 
 const perfStats = ref({
   fps: 0,
@@ -64,6 +97,24 @@ const perfStats = ref({
   renderHeight: RENDER_CONFIG.height,
   pixelRatio: RENDER_CONFIG.maxPixelRatio,
 });
+
+function handleNewGame() {
+  interactionNotice.value = null;
+  choiceFeedback.value = null;
+  nearbyInteractable.value = null;
+  if (engineInstance) {
+    engineInstance.startNewGame();
+  }
+}
+
+function handleContinueGame() {
+  interactionNotice.value = null;
+  choiceFeedback.value = null;
+  nearbyInteractable.value = null;
+  if (engineInstance) {
+    engineInstance.continueGame();
+  }
+}
 
 function handleMoodChange(moodKey) {
   currentMood.value = moodKey;
@@ -91,7 +142,7 @@ function handleTogglePause() {
 }
 
 function handleLockPointer() {
-  if (engineInstance && !isPaused.value && !activeDialogue.value) {
+  if (engineInstance && !isOnTitleScreen.value && !isPaused.value && !activeDialogue.value) {
     engineInstance.requestPointerLock();
   }
 }
@@ -111,6 +162,35 @@ function handleSelectChoice(index) {
 function handleCloseDialogue() {
   if (engineInstance) {
     engineInstance.closeDialogue();
+  }
+}
+
+function handleDismissTransition() {
+  if (transitionTimerId !== null) {
+    window.clearTimeout(transitionTimerId);
+    transitionTimerId = null;
+  }
+  chapterTransition.value = null;
+}
+
+function handleNextChapter() {
+  handleDismissTransition();
+  interactionNotice.value = null;
+  choiceFeedback.value = null;
+  nearbyInteractable.value = null;
+  if (engineInstance) {
+    engineInstance.goToNextChapter();
+  }
+}
+
+function showChapterTransition(transition) {
+  handleDismissTransition();
+  chapterTransition.value = transition;
+  if (transition && transition.mode === 'intro') {
+    transitionTimerId = window.setTimeout(() => {
+      chapterTransition.value = null;
+      transitionTimerId = null;
+    }, 2200);
   }
 }
 
@@ -137,7 +217,7 @@ function showChoiceFeedback(feedback) {
 }
 
 function handleGlobalKeyDown(event) {
-  if (event.code === 'F3' && !event.repeat) {
+  if (event.code === 'F3' && !event.repeat && !isOnTitleScreen.value) {
     event.preventDefault();
     showDebugHud.value = !showDebugHud.value;
   }
@@ -177,6 +257,24 @@ onMounted(() => {
     onChoiceFeedback: (feedback) => {
       showChoiceFeedback(feedback);
     },
+    onMoodChange: (moodKey) => {
+      currentMood.value = moodKey;
+    },
+    onTitleScreenChange: (onTitle) => {
+      isOnTitleScreen.value = onTitle;
+    },
+    onSaveInfoChange: (info) => {
+      saveInfo.value = info;
+    },
+    onChapterChange: (chapter) => {
+      currentChapter.value = chapter;
+    },
+    onQuestsChange: (snapshot) => {
+      questState.value = snapshot;
+    },
+    onChapterTransition: (transition) => {
+      showChapterTransition(transition);
+    },
   });
   engineInstance.start();
 });
@@ -190,6 +288,10 @@ onBeforeUnmount(() => {
   if (feedbackTimerId !== null) {
     window.clearTimeout(feedbackTimerId);
     feedbackTimerId = null;
+  }
+  if (transitionTimerId !== null) {
+    window.clearTimeout(transitionTimerId);
+    transitionTimerId = null;
   }
   if (engineInstance) {
     engineInstance.destroy();

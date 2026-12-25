@@ -103,7 +103,7 @@ export class LightingMood {
     colorAttr.needsUpdate = true;
   }
 
-  setMood(moodKey) {
+  setMood(moodKey, immediate = false) {
     const preset = MOOD_PRESETS[moodKey];
     if (!preset) {
       return;
@@ -121,6 +121,25 @@ export class LightingMood {
     this.targetDirColor.setHex(preset.dirColor);
     this.targetDirIntensity = preset.dirIntensity;
     this.targetLampGlow = preset.lampGlow;
+
+    if (immediate) {
+      this.bgColor.copy(this.targetBgColor);
+      this.skyHorizonColor.copy(this.targetSkyHorizon);
+      this.skyZenithColor.copy(this.targetSkyZenith);
+      this._updateSkyColors();
+      this.fog.color.copy(this.targetFogColor);
+      this.fog.near = this.targetFogNear;
+      this.fog.far = this.targetFogFar;
+      this.hemiLight.color.copy(this.targetHemiSky);
+      this.hemiLight.groundColor.copy(this.targetHemiGround);
+      this.hemiLight.intensity = this.targetHemiIntensity;
+      this.dirLight.color.copy(this.targetDirColor);
+      this.dirLight.intensity = this.targetDirIntensity;
+      this.lampGlow = this.targetLampGlow;
+      this._isTransitioning = false;
+      return;
+    }
+
     this._isTransitioning = true;
   }
 

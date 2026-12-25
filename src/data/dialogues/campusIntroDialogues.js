@@ -31,6 +31,10 @@ export const DIALOGUE_NODES = Object.freeze({
         requireFlags: ['tuan_declined_hangout'],
         text: 'Lúc nãy cậu từ chối thẳng quá làm tớ hơi bất ngờ, nhưng nghĩ lại đầu kỳ học ổn định vẫn hơn. Khi nào rảnh thì đi ăn trưa chung nhé!',
       },
+      {
+        requireFlags: ['asked_tuan_for_guidance'],
+        text: 'Cậu thử hỏi Lan bên ghế đá hoặc Cô Hương trước sảnh Giảng đường chưa? Mới nhập học có người hướng dẫn là đỡ rối liền à.',
+      },
     ],
     choices: [
       {
@@ -110,16 +114,28 @@ export const DIALOGUE_NODES = Object.freeze({
     text: 'Chào Minh! Cậu tìm thấy phòng học chưa? Hôm nay là buổi đầu nên mình ghi lại sẵn lịch học và mấy CLB hay ho ở trường, cậu muốn xem chung không?',
     variants: [
       {
+        requireFlags: ['shared_pressure_with_lan'],
+        text: 'Mình vẫn luôn sẵn sàng nghe cậu chia sẻ. Nếu chuyện lời rủ rê làm cậu mệt, mình đi cùng cậu gặp Cô Hương nhé.',
+      },
+      {
+        requireFlags: ['bridge_tuan_lan'],
+        text: 'Cậu nhớ rủ cả Tuấn sang khu tự học sau giờ nhé. Có nhóm ôn bài lành mạnh cùng nhau sẽ vui hơn nhiều.',
+      },
+      {
+        requireFlags: ['lan_study_buddy'],
+        text: 'Nè bạn cùng nhóm! Cậu xem lại bản ghi chú mình gửi chưa? Nếu vẫn còn băn khoăn chỗ nào thì mình đi gặp Cô Hương cùng cậu nhé.',
+      },
+      {
+        requireFlags: ['lan_declined_study'],
+        text: 'Cậu cứ tự làm quen theo nhịp của mình nhé. Khi nào cần ghi chú hay muốn học nhóm thì cứ qua ghế đá gọi mình.',
+      },
+      {
         requireFlags: ['tuan_agreed_hangout'],
         text: 'Minh ơi, hồi nãy mình nghe thoáng cậu định đi chơi giờ học với Tuấn hả? Mình không có ý soi đâu, chỉ sợ mới ngày đầu đã vắng buổi mở màn thì hơi tiếc thôi.',
       },
       {
         requireFlags: ['tuan_proposed_cafe'],
         text: 'Ơ Minh! Tuấn vừa nhắn kể cậu rủ cả nhóm học xong mới đi cà phê. Cách đó hay ghê, vừa giữ được bạn mới vừa không bị hổng bài.',
-      },
-      {
-        requireFlags: ['lan_study_buddy'],
-        text: 'Nè bạn cùng nhóm! Cậu xem lại bản ghi chú mình gửi chưa? Nếu vẫn còn băn khoăn chỗ nào thì mình đi gặp Cô Hương cùng cậu nhé.',
       },
     ],
     choices: [
@@ -148,7 +164,7 @@ export const DIALOGUE_NODES = Object.freeze({
         type: 'REFUSE',
         text: 'Mình muốn tự xoay xở trước đã, chưa quen học chung ngay đâu.',
         next: 'lan_refuse',
-        setFlags: ['met_lan'],
+        setFlags: ['met_lan', 'lan_declined_study'],
         effects: { relationship: -2 },
       },
       {
@@ -191,12 +207,24 @@ export const DIALOGUE_NODES = Object.freeze({
     text: 'Chào em, em là Minh đúng không? Những tuần đầu bước vào đại học vừa hào hứng vừa nhiều thử thách. Em đã kịp làm quen với lịch học và các bạn chưa?',
     variants: [
       {
-        requireFlags: ['tuan_agreed_hangout'],
-        text: 'Chào Minh! Cô thấy em có vẻ đang phân vân giữa lời rủ của bạn mới và buổi học chiều nay. Em có muốn chia sẻ điều em đang nghĩ không? Cô luôn lắng nghe mà.',
-      },
-      {
         requireFlags: ['asked_advisor_help'],
         text: 'Cô mừng vì em chủ động quay lại trao đổi. Em đã thử sắp xếp lại thời gian biểu hoặc trò chuyện thêm với Lan chưa?',
+      },
+      {
+        requireFlags: ['initiative_study_group'],
+        text: 'Sáng kiến lập nhóm học của em rất đáng khích lệ. Nếu cần phòng tự học hay thêm tài liệu thì cứ nhắn cô nhé.',
+      },
+      {
+        requireFlags: ['advisor_connected'],
+        text: 'Cô rất vui khi thấy em giữ nhịp học tập tốt. Cửa phòng cố vấn luôn mở bất cứ khi nào em cần hỗ trợ.',
+      },
+      {
+        requireFlags: ['huong_declined_help'],
+        text: 'Em cứ thoải mái làm quen môi trường mới nhé. Khi nào thấy cần người lắng nghe hoặc tư vấn, cứ ghé tìm cô bất cứ lúc nào.',
+      },
+      {
+        requireFlags: ['tuan_agreed_hangout'],
+        text: 'Chào Minh! Cô thấy em có vẻ đang phân vân giữa lời rủ của bạn mới và buổi học chiều nay. Em có muốn chia sẻ điều em đang nghĩ không? Cô luôn lắng nghe mà.',
       },
     ],
     choices: [
@@ -225,7 +253,7 @@ export const DIALOGUE_NODES = Object.freeze({
         type: 'REFUSE',
         text: 'Dạ em thấy mình vẫn ổn, em chưa cần tư vấn thêm lúc này đâu cô.',
         next: 'huong_refuse',
-        setFlags: ['met_co_huong'],
+        setFlags: ['met_co_huong', 'huong_declined_help'],
         effects: { safety: -1 },
       },
       {

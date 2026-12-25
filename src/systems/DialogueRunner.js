@@ -1,29 +1,33 @@
 import { CHARACTERS, CHOICE_TYPES, STAT_LABELS } from '../data/characters.js';
-import { DIALOGUE_NODES, NPC_ENTRY_NODES } from '../data/dialogues/campusIntroDialogues.js';
-
-function hasAllFlags(flagSet, required = []) {
-  return required.every((flag) => flagSet.has(flag));
-}
-
-function hasNoExcludedFlags(flagSet, excluded = []) {
-  return excluded.every((flag) => !flagSet.has(flag));
-}
+import { matchesConditions } from './conditionUtils.js';
 
 /**
  * Pure JavaScript dialogue & choice state machine.
- * Evaluates reactive variants, applies storyFlags, logs choice history,
- * and tracks preview stat deltas ready for Milestone 4 & 5 expansion.
+ * Receives chapter dialogue data via constructor or setDialogues() so it stays
+ * decoupled from specific chapters while keeping flags, stats, and history intact.
  */
 export class DialogueRunner {
   constructor(options = {}) {
     this.onDialogueChange = options.onDialogueChange || null;
     this.onChoiceFeedback = options.onChoiceFeedback || null;
+    this.onStateChange = options.onStateChange || null;
+
+    this.entryNodes = {};
+    this.nodes = {};
+    if (options.dialogues) {
+      this.setDialogues(options.dialogues);
+    }
 
     this.activeNpcId = null;
     this.currentNodeId = null;
     this.flags = new Set();
+    this.resolvedChoiceNodes = new Set();
     this.choiceHistory = [];
-    this.stats = {
+    this.stats = this._createDefaultStats();
+  }
+
+  _createDefaultStats() {
+    return {
       study: 50,
       finance: 50,
       health: 70,
@@ -32,14 +36,38 @@ export class DialogueRunner {
     };
   }
 
+  /**
+   * Swap active dialogue pack for the current chapter without clearing flags/stats.
+   */
+  setDialogues(dialogues = {}) {
+    this.close();
+    this.entryNodes = dialogues && dialogues.entryNodes && typeof dialogues.entryNodes === 'object'
+      ? dialogues.entryNodes
+      : {};
+    this.nodes = dialogues && dialogues.nodes && typeof dialogues.nodes === 'object'
+      ? dialogues.nodes
+      : {};
+  }
+
   get isActive() {
     return this.currentNodeId !== null;
   }
 
   startDialogue(npcId) {
-    const entryNodeId = NPC_ENTRY_NODES[npcId];
-    if (!entryNodeId || !DIALOGUE_NODES[entryNodeId]) {
+    let entryNodeId = this.entryNodes[npcId];
+    if (!entryNodeId || !this.nodes[entryNodeId]) {
       return false;
+    }
+
+    const baseNode = this.nodes[entryNodeId];
+    if (Array.isArray(baseNode.entryOverrides)) {
+      const conditionState = this._getConditionState();
+      for (const rule of baseNode.entryOverrides) {
+        if (matchesConditions(rule, conditionState) && this.nodes[rule.nodeId]) {
+          entryNodeId = rule.nodeId;
+          break;
+        }
+      }
     }
 
     this.activeNpcId = npcId;
@@ -52,18 +80,19 @@ export class DialogueRunner {
     if (!this.currentNodeId) {
       return false;
     }
-    const node = DIALOGUE_NODES[this.currentNodeId];
+    const node = this.nodes[this.currentNodeId];
     if (!node) {
       this.close();
       return false;
     }
 
-    // Nodes with choices require picking one explicitly
-    if (Array.isArray(node.choices) && node.choices.length > 0) {
+    // Nodes with unresolved choices require picking one explicitly
+    const availableChoices = this._getAvailableChoices(node);
+    if (availableChoices.length > 0) {
       return true;
     }
 
-    if (node.next && DIALOGUE_NODES[node.next]) {
+    if (!this.resolvedChoiceNodes.has(node.id) && node.next && this.nodes[node.next]) {
       this.currentNodeId = node.next;
       this._emitSnapshot();
       return true;
@@ -77,7 +106,7 @@ export class DialogueRunner {
     if (!this.currentNodeId) {
       return false;
     }
-    const node = DIALOGUE_NODES[this.currentNodeId];
+    const node = this.nodes[this.currentNodeId];
     if (!node || !Array.isArray(node.choices)) {
       return false;
     }
@@ -99,8 +128,14 @@ export class DialogueRunner {
       }
     }
 
+    // "LEAVE" keeps the situation open so the player can return and choose later
+    const isLeave = selected.type === 'LEAVE';
+    if (!isLeave) {
+      this.resolvedChoiceNodes.add(this.currentNodeId);
+    }
+
     const statChanges = [];
-    if (selected.effects && typeof selected.effects === 'object') {
+    if (!isLeave && selected.effects && typeof selected.effects === 'object') {
       for (const [key, delta] of Object.entries(selected.effects)) {
         if (typeof this.stats[key] === 'number' && delta !== 0) {
           this.stats[key] = Math.max(0, Math.min(100, this.stats[key] + delta));
@@ -127,7 +162,11 @@ export class DialogueRunner {
       });
     }
 
-    if (selected.next && DIALOGUE_NODES[selected.next]) {
+    if (typeof this.onStateChange === 'function') {
+      this.onStateChange(this.getSaveState());
+    }
+
+    if (selected.next && this.nodes[selected.next]) {
       this.currentNodeId = selected.next;
       this._emitSnapshot();
       return true;
@@ -145,12 +184,20 @@ export class DialogueRunner {
     }
   }
 
+  _getConditionState() {
+    return {
+      flags: this.flags,
+      resolvedChoiceNodes: this.resolvedChoiceNodes,
+      stats: this.stats,
+      choiceHistory: this.choiceHistory,
+    };
+  }
+
   _getResolvedText(node) {
     if (Array.isArray(node.variants)) {
+      const conditionState = this._getConditionState();
       for (const variant of node.variants) {
-        const reqOk = !variant.requireFlags || hasAllFlags(this.flags, variant.requireFlags);
-        const excOk = !variant.excludeFlags || hasNoExcludedFlags(this.flags, variant.excludeFlags);
-        if (reqOk && excOk) {
+        if (matchesConditions(variant, conditionState)) {
           return variant.text;
         }
       }
@@ -159,21 +206,18 @@ export class DialogueRunner {
   }
 
   _getAvailableChoices(node) {
-    if (!Array.isArray(node.choices)) {
+    if (!Array.isArray(node.choices) || this.resolvedChoiceNodes.has(node.id)) {
       return [];
     }
-    return node.choices.filter((choice) => {
-      const reqOk = !choice.requireFlags || hasAllFlags(this.flags, choice.requireFlags);
-      const excOk = !choice.excludeFlags || hasNoExcludedFlags(this.flags, choice.excludeFlags);
-      return reqOk && excOk;
-    });
+    const conditionState = this._getConditionState();
+    return node.choices.filter((choice) => matchesConditions(choice, conditionState));
   }
 
   _emitSnapshot() {
     if (typeof this.onDialogueChange !== 'function') {
       return;
     }
-    const node = DIALOGUE_NODES[this.currentNodeId];
+    const node = this.nodes[this.currentNodeId];
     if (!node) {
       this.onDialogueChange(null);
       return;
@@ -193,6 +237,8 @@ export class DialogueRunner {
       text: choice.text,
     }));
 
+    const isResolved = this.resolvedChoiceNodes.has(node.id);
+
     this.onDialogueChange({
       npcId: this.activeNpcId,
       nodeId: node.id,
@@ -205,13 +251,75 @@ export class DialogueRunner {
       text: this._getResolvedText(node),
       choices: availableChoices,
       canAdvance: availableChoices.length === 0,
-      isLastNode: availableChoices.length === 0 && !node.next,
+      isLastNode: availableChoices.length === 0 && (isResolved || !node.next),
     });
+  }
+
+  getSaveState() {
+    return {
+      flags: Array.from(this.flags),
+      resolvedChoiceNodes: Array.from(this.resolvedChoiceNodes),
+      stats: { ...this.stats },
+      choiceHistory: this.choiceHistory.map((item) => ({ ...item })),
+    };
+  }
+
+  restoreState(saved) {
+    this.close();
+    this.flags = new Set(
+      Array.isArray(saved?.flags) ? saved.flags.filter((item) => typeof item === 'string') : []
+    );
+    this.resolvedChoiceNodes = new Set(
+      Array.isArray(saved?.resolvedChoiceNodes)
+        ? saved.resolvedChoiceNodes.filter((item) => typeof item === 'string')
+        : []
+    );
+
+    const defaults = this._createDefaultStats();
+    const rawStats = saved?.stats && typeof saved.stats === 'object' ? saved.stats : {};
+    this.stats = {};
+    for (const key of Object.keys(defaults)) {
+      const value = rawStats[key];
+      this.stats[key] =
+        typeof value === 'number' && Number.isFinite(value)
+          ? Math.max(0, Math.min(100, value))
+          : defaults[key];
+    }
+
+    this.choiceHistory = Array.isArray(saved?.choiceHistory)
+      ? saved.choiceHistory
+          .filter(
+            (entry) =>
+              entry &&
+              typeof entry === 'object' &&
+              typeof entry.npcId === 'string' &&
+              typeof entry.nodeId === 'string' &&
+              typeof entry.type === 'string' &&
+              typeof entry.text === 'string'
+          )
+          .map((entry) => ({
+            npcId: entry.npcId,
+            nodeId: entry.nodeId,
+            type: entry.type,
+            text: entry.text,
+          }))
+      : [];
+  }
+
+  resetState() {
+    this.close();
+    this.flags.clear();
+    this.resolvedChoiceNodes.clear();
+    this.choiceHistory = [];
+    this.stats = this._createDefaultStats();
   }
 
   dispose() {
     this.close();
     this.flags.clear();
+    this.resolvedChoiceNodes.clear();
     this.choiceHistory = [];
+    this.entryNodes = {};
+    this.nodes = {};
   }
 }

@@ -25,8 +25,8 @@ export class CollisionWorld {
   /**
    * Register a solid XZ obstacle box (buildings, planters, benches, trees, pillars).
    */
-  addObstacleBox({ minX, maxX, minZ, maxZ, maxY = 10, blockCamera = true }) {
-    this.obstacles.push({ minX, maxX, minZ, maxZ, maxY });
+  addObstacleBox({ minX, maxX, minZ, maxZ, maxY = 10, blockCamera = true, owner = null }) {
+    this.obstacles.push({ minX, maxX, minZ, maxZ, maxY, owner });
 
     if (blockCamera) {
       const width = Math.max(0.2, maxX - minX);
@@ -36,6 +36,7 @@ export class CollisionWorld {
       const mat = new THREE.MeshBasicMaterial();
       const occluder = new THREE.Mesh(geo, mat);
       occluder.position.set((minX + maxX) / 2, height / 2, (minZ + maxZ) / 2);
+      occluder.userData.owner = owner;
       occluder.updateMatrixWorld(true);
       this.cameraOccluders.push(occluder);
     }
@@ -44,7 +45,7 @@ export class CollisionWorld {
   /**
    * Helper to add a box obstacle centered at (x, z) with size (width, depth, height).
    */
-  addCenteredBox(x, z, width, depth, height = 4, blockCamera = true) {
+  addCenteredBox(x, z, width, depth, height = 4, blockCamera = true, owner = null) {
     this.addObstacleBox({
       minX: x - width / 2,
       maxX: x + width / 2,
@@ -52,6 +53,7 @@ export class CollisionWorld {
       maxZ: z + depth / 2,
       maxY: height,
       blockCamera,
+      owner,
     });
   }
 
@@ -65,8 +67,32 @@ export class CollisionWorld {
   /**
    * Register an interactable world point for E-key interaction.
    */
-  addInteractable({ id, type = 'landmark', npcId = null, label, description, x, y = 0, z, radius = 2.6 }) {
-    this.interactables.push({ id, type, npcId, label, description, x, y, z, radius });
+  addInteractable({ id, type = 'landmark', npcId = null, label, description, x, y = 0, z, radius = 2.6, owner = null }) {
+    this.interactables.push({ id, type, npcId, label, description, x, y, z, radius, owner });
+  }
+
+  /**
+   * Remove all obstacles, camera occluders, and interactables registered by an owner
+   * (used when unloading a chapter's NPCs).
+   */
+  removeByOwner(owner) {
+    if (!owner) {
+      return;
+    }
+
+    this.obstacles = this.obstacles.filter((box) => box.owner !== owner);
+    this.interactables = this.interactables.filter((item) => item.owner !== owner);
+
+    const remainingOccluders = [];
+    for (const mesh of this.cameraOccluders) {
+      if (mesh.userData && mesh.userData.owner === owner) {
+        mesh.geometry.dispose();
+        mesh.material.dispose();
+      } else {
+        remainingOccluders.push(mesh);
+      }
+    }
+    this.cameraOccluders = remainingOccluders;
   }
 
   getGroundHeight(x, z) {

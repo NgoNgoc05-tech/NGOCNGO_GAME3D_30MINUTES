@@ -2,13 +2,20 @@
   <div class="hud-layer">
     <!-- Top bar: compact left chapter pill & compact right telemetry + quick actions -->
     <header class="hud-top">
-      <div class="glass-pill chapter-pill">
-        <div class="chapter-meta">
-          <span class="game-eyebrow">30 Phút – Ngã Rẽ Cuộc Đời</span>
-          <span class="dot-sep">•</span>
-          <span class="location-tag">{{ activePreset.locationName }}</span>
+      <div class="top-left-stack">
+        <div class="glass-pill chapter-pill">
+          <div class="chapter-meta">
+            <span class="game-eyebrow">30 Phút – Ngã Rẽ Cuộc Đời</span>
+            <span class="dot-sep">•</span>
+            <span class="location-tag">{{ displayLocationName }}</span>
+          </div>
+          <h1 class="chapter-title">{{ displayChapterLabel }}</h1>
         </div>
-        <h1 class="chapter-title">{{ activePreset.label }}</h1>
+
+        <QuestPanel
+          v-if="!isInDialogue && !isPaused && quests"
+          :quests="quests"
+        />
       </div>
 
       <div class="top-right-group">
@@ -142,6 +149,7 @@
 
 <script setup>
 import { computed } from 'vue';
+import QuestPanel from './QuestPanel.vue';
 
 const props = defineProps({
   stats: {
@@ -155,6 +163,14 @@ const props = defineProps({
   currentMood: {
     type: String,
     required: true,
+  },
+  currentChapter: {
+    type: Object,
+    default: null,
+  },
+  quests: {
+    type: Object,
+    default: null,
   },
   targetFps: {
     type: Number,
@@ -194,6 +210,14 @@ defineEmits(['change-mood', 'toggle-fps', 'toggle-pause', 'lock-pointer']);
 
 const activePreset = computed(() => {
   return props.moodPresets[props.currentMood] || Object.values(props.moodPresets)[0];
+});
+
+const displayChapterLabel = computed(() => {
+  return props.currentChapter?.label || activePreset.value.label;
+});
+
+const displayLocationName = computed(() => {
+  return props.currentChapter?.locationName || activePreset.value.locationName;
 });
 
 const fpsHealthClass = computed(() => {
@@ -240,6 +264,12 @@ const formattedTriangles = computed(() => {
   justify-content: space-between;
   align-items: flex-start;
   gap: 12px;
+}
+
+.top-left-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
 }
 
 .chapter-pill {
